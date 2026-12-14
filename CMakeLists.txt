@@ -1,15 +1,34 @@
-﻿# CMakeList.txt : Top-level CMake project file, do global configuration
-# and include sub-projects here.
-#
-cmake_minimum_required (VERSION 3.10)
+﻿cmake_minimum_required(VERSION 3.24)
 
-# Enable Hot Reload for MSVC compilers if supported.
-if (POLICY CMP0141)
-  cmake_policy(SET CMP0141 NEW)
-  set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<IF:$<AND:$<C_COMPILER_ID:MSVC>,$<CXX_COMPILER_ID:MSVC>>,$<$<CONFIG:Debug,RelWithDebInfo>:EditAndContinue>,$<$<CONFIG:Debug,RelWithDebInfo>:ProgramDatabase>>")
+project(ModusUi VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+
+include(CMakeDependentOption)
+
+option(MODUSUI_BUILD_EXAMPLES "Build example apps" ON)
+option(MODUSUI_BUILD_TESTS "Build unit tests" ON)
+set(MODUSUI_BACKEND "auto" CACHE STRING "Render backend: auto, vulkan, metal")
+set_property(CACHE MODUSUI_BACKEND PROPERTY STRINGS auto vulkan metal gl)
+
+if(MODUSUI_BACKEND STREQUAL "auto")
+  if(APPLE)
+    set(MODUSUI_BACKEND metal)
+  else()
+    set(MODUSUI_BACKEND vulkan)
+  endif()
 endif()
 
-project ("ModusUi")
+string(TOLOWER "${MODUSUI_BACKEND}" MODUSUI_BACKEND)
 
-# Include sub-projects.
-add_subdirectory ("ModusUi")
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+
+include(Dependencies)
+include(Warnings)
+
+add_subdirectory(ModusUi)
+
+if(MODUSUI_BUILD_TESTS)
+  enable_testing()
+  add_subdirectory(Tests)
+endif()
