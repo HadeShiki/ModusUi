@@ -1,36 +1,29 @@
 # ModusUi
 
-A desktop GUI framework in pure C++20. Retained mode: you build the widget
-tree once in code, the framework keeps it, and only repaints / relayouts the
-parts that actually changed.
+A small desktop GUI thing in C++. You build the widget tree in code, it
+sticks around in memory, and only the bits that changed actually get
+relaid out or repainted. No markup, no scripts — just `.hpp` / `.cpp`.
 
-Stack: GLFW (window, input), Vulkan on Windows/Linux and Metal on macOS
-behind our own RHI, Yoga for Flexbox layout, FreeType for text,
-stb_image for images. Everything we write is `.hpp` / `.cpp` — no scripts,
-no markup files, no other language in the loop.
+Inside: GLFW for windows and input, Vulkan on Windows/Linux, Metal on
+macOS (both behind our own little RHI), Yoga doing Flexbox layout,
+FreeType for text, stb_image for pictures.
 
 ## Build
 
-Windows (Visual Studio 2022/2026, Vulkan SDK installed):
+You need CMake, Ninja and the Vulkan SDK. On Windows:
 
     cmake --preset x64-debug
     cmake --build --preset x64-debug
 
-Linux / macOS: same idea with the `linux-debug` / `macos-debug` presets.
-Executable lands in `out/build/<preset>/ModusUi/Examples/Gallery`
+Linux and macOS are the same deal with the `linux-debug` / `macos-debug`
+presets. Stuff ends up in `out/build/<preset>/`.
 
-Options: `MODUSUI_BACKEND=vulkan|metal` (default: auto per OS),
-`MODUSUI_BUILD_EXAMPLES`, `MODUSUI_BUILD_TESTS`
+Tests are doctest-based:
 
-## Status
+    ctest --test-dir out/build/x64-debug
 
-Working: memory allocators, GLFW platform layer, Vulkan renderer,
-FreeType text with atlas + caching, Yoga layout with dirty flags,
-Tier 1 + Tier 2 controls, virtualized list, examples, tests.
+## Where it stands
 
-Not yet: Metal backend (macOS), DirectX12 (stub folder), native file
-dialogs, screen reader backends, NanoVG bridge (Compositor draws
-primitives itself for now — see `docs/ARCHITECTURE.md`)
-
-Notes live in `docs/` History is local commits only; nothing is pushed
-automatically.
+The Vulkan path runs. Controls, text, layout, examples — enough to poke
+at. Metal is still a stub, file dialogs and screen readers aren't there
+yet. More in `docs/ARCHITECTURE.md`.
