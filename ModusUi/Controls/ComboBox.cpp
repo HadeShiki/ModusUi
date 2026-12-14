@@ -1,0 +1,123 @@
+#include "ComboBox.hpp"
+
+#include "Button.hpp"
+#include "ControlPaint.hpp"
+#include "Panel.hpp"
+#include "Popup.hpp"
+#include "../UI/Widget/UiContext.hpp"
+
+#include <algorithm>
+
+namespace modusui::controls {
+
+void ComboBox::SetSelectedIndex(int index) {
+    const int clamped =
+        ItemList.empty() ? -1 : std::clamp(index, 0, static_cast<int>(ItemList.size()) - 1);
+    if (clamped == SelectedIndexValue) {
+        return;
+    }
+    SelectedIndexValue = clamped;
+    MarkDirty(DirtyPaint | DirtyText);
+    if (SelectedCallback && SelectedIndexValue >= 0) {
+        SelectedCallback(SelectedIndexValue, ItemList[static_cast<std::size_t>(SelectedIndexValue)]);
+    }
+}
+
+void ComboBox::OnPaint(Painter& painter) {
+    const Theme& theme = painter.Theme();
+    PaintBackground(painter, *this, theme.Surface);
+    PaintBorderOnly(painter, *this, HasFocus() ? theme.FocusRing : theme.Border,
+                    HasFocus() ? 2.0f : theme.BorderWidth);
+    PaintFocusRing(painter, *this);
+    const Rect bounds = ContentBounds();
+    const std::string text = SelectedText();
+    if (!text.empty()) {
+        const float fontSize = FontSizeOf(painter, *this);
+        auto layout = painter.LayoutText(text, painter.Text().DefaultFont(), fontSize, 0.0f,
+                                         rendering::text::TextAlignment::Left, false);
+        const float offsetY =
+            std::max(0.0f, (bounds.H - layout->Height / painter.Scale()) * 0.5f);
+        painter.DrawTextLayout(*layout, {bounds.X, bounds.Y + offsetY}, theme.Text);
+    }
+    const Point tip{bounds.Right() - 8.0f, bounds.Y + bounds.H * 0.5f};
+    painter.DrawLine({tip.X - 5.0f, tip.Y - 2.0f}, {tip.X, tip.Y + 3.0f}, 1.5f, theme.TextMuted);
+    painter.DrawLine({tip.X, tip.Y + 3.0f}, {tip.X + 5.0f, tip.Y - 2.0f}, 1.5f, theme.TextMuted);
+}
+
+bool ComboBox::OnEvent(const Event& event, UiContext& context) {
+    if (!IsEnabled()) {
+        return false;
+    }
+    if (const auto* button = std::get_if<MouseButtonEvent>(&event)) {
+        if (button->Button == 0 && !button->Down && IsPressed() &&
+            Bounds().Contains(button->Position)) {
+            auto popup = std::make_unique<Popup>();
+            auto& list = popup->Add<Panel>();
+            list.MutableStyle().Direction = FlexDirection::Column;
+            list.MutableStyle().Width = Length::Px(Bounds().W);
+            for (std::size_t i = 0; i < ItemList.size(); ++i) {
+                auto& itemButton = list.Add<Button>(ItemList[i]);
+                itemButton.SetVariant(ButtonVariant::Ghost);
+                itemButton.MutableStyle().AlignSelf = AlignItems::Stretch;
+                const int index = static_cast<int>(i);
+                itemButton.OnClick([this, index, &context]() {
+                    SetSelectedIndex(index);
+                    context.ClosePopup();
+                });
+            }
+            Style& popupStyle = popup->MutableStyle();
+            popupStyle.Position = PositionKind::Absolute;
+            popupStyle.Width = Length::Px(Bounds().W);
+            context.ShowPopup(std::move(popup), {Bounds().X, Bounds().Y + Bounds().H + 2.0f});
+            return true;
+        }
+        return button->Button == 0 && button->Down && Bounds().Contains(button->Position);
+    }
+    if (const auto* key = std::get_if<KeyEvent>(&event)) {
+        if (!HasFocus() || key->Action == KeyRelease || ItemList.empty()) {
+            return false;
+        }
+        if (key->Code == Key::Down) {
+            SetSelectedIndex(std::min(SelectedIndexValue + 1, static_cast<int>(ItemList.size()) - 1));
+            return true;
+        }
+        if (key->Code == Key::Up) {
+            SetSelectedIndex(std::max(SelectedIndexValue - 1, 0));
+            return true;
+        }
+    }
+    return false;
+}
+
+Size ComboBox::MeasureContent(float maxWidth, bool constrained) {
+    const MeasureEnv& env = GetMeasureEnv();
+    const float fontSize = FontSizeOfEnv(*this);
+    float textWidth = 0.0f;
+    const std::string text = SelectedText();
+    if (env.Text != nullptr && !text.empty()) {
+        rendering::text::LayoutParams params;
+        params.Font = env.Font;
+        params.Size = fontSize * env.Scale;
+        params.Wrap = false;
+        auto layout = env.Text->Layout(text, params);
+        const float scale = env.Scale > 0.0f ? env.Scale : 1.0f;
+        textWidth = layout->Width / scale;
+    }
+    float width = std::max(textWidth + 32.0f, 140.0f);
+    if (constrained) {
+        width = std::min(width, maxWidth);
+    }
+    const float minHeight =
+        env.ThemePtr != nullptr ? env.ThemePtr->ControlHeight : fontSize * 1.25f;
+    return {width, std::max(fontSize * 1.25f + 8.0f, minHeight)};
+}
+
+AccessibleInfo ComboBox::Accessibility() const {
+    AccessibleInfo info = Widget::Accessibility();
+    info.Role = AccessibleRole::Button;
+    info.Label = SelectedText();
+    info.Focusable = IsFocusable();
+    return info;
+}
+
+} // namespace modusui::controls
