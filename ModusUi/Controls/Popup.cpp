@@ -17,9 +17,9 @@ Widget& Popup::SetContent(std::unique_ptr<Widget> content) {
 }
 
 void Popup::OnPaint(Painter& painter) {
-    painter.DropShadow(Bounds(), painter.Theme().CornerRadius, Color::Black());
-    PaintBackground(painter, *this, painter.Theme().Surface);
-    PaintBorderOnly(painter, *this, painter.Theme().Border, painter.Theme().BorderWidth);
+    painter.DropShadow(Bounds(), painter.Theme().Radius.Medium, Color::Black());
+    PaintBackground(painter, *this, painter.Theme().Colors.Surface);
+    PaintBorderOnly(painter, *this, painter.Theme().Colors.Border, painter.Theme().Borders.Width);
     Widget::OnPaint(painter);
 }
 
