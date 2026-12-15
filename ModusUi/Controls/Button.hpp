@@ -32,6 +32,12 @@ public:
         MarkDirty(DirtyPaint);
     }
     ButtonVariant Variant() const { return VariantValue; }
+    void SetSize(ComponentSize size) {
+        SizeValue = size;
+        MarkDirty(DirtyLayout | DirtyPaint);
+        Yoga().MarkDirty();
+    }
+    ComponentSize GetSize() const { return SizeValue; }
     void OnClick(std::function<void()> callback) { ClickCallback = std::move(callback); }
     void InvokeClick() {
         if (ClickCallback) {
@@ -46,11 +52,9 @@ public:
     AccessibleInfo Accessibility() const override;
 
 private:
-    Color BackgroundFor(const Theme& theme) const;
-    Color TextColorFor(Painter& painter) const;
-
     std::string TextValue;
     ButtonVariant VariantValue = ButtonVariant::Primary;
+    ComponentSize SizeValue = ComponentSize::Medium;
     std::function<void()> ClickCallback;
 };
 
