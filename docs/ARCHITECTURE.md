@@ -6,9 +6,9 @@ Short version of how the pieces fit. Read this before touching code.
 
     Examples / user app
         |
-    Controls (Button, TextBox, ...)        Themes
-        |
-    UI core: Widget tree, Style, events, focus, binding
+    Controls (Button, TextBox, ...)        Themes (tokens + resolver)
+        |                                      |
+        +---------- UI core: Widget tree, Style, events, focus, binding
         |
     Layout (Yoga)      Text (FreeType)      Compositor (batches draws)
         |                    |                     |
@@ -20,6 +20,16 @@ Short version of how the pieces fit. Read this before touching code.
 
 Public headers expose only ModusUi C++ types. GLFW, FreeType, Yoga and
 Vulkan types stay in `.cpp` files and in `Platform/` / backend folders.
+
+## Design system
+
+Controls do not choose their own colors or metrics. `Themes/` holds
+grouped tokens (colors, typography, spacing, radius, elevation, motion,
+per-component metrics) and `ComponentResolver`, which folds tokens,
+visual state and per-widget `Style` overrides into a `ResolvedStyle`
+that `Controls/` paints from. Themes are values:
+`UiContext::SetTheme` swaps one at runtime and invalidates the tree.
+See `DESIGN_SYSTEM.md`.
 
 ## Retained mode, dirty flags
 

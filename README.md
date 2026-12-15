@@ -25,5 +25,7 @@ Tests are doctest-based:
 ## Where it stands
 
 The Vulkan path runs. Controls, text, layout, examples — enough to poke
-at. Metal is still a stub, file dialogs and screen readers aren't there
-yet. More in `docs/ARCHITECTURE.md`.
+at. The Gallery example is a Settings-style app with switchable
+Dark/Light/Minimal themes and densities. Metal is still a stub, file
+dialogs and screen readers aren't there yet. More in
+`docs/ARCHITECTURE.md` and `docs/DESIGN_SYSTEM.md`.
