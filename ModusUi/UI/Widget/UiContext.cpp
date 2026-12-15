@@ -149,7 +149,8 @@ void UiContext::SetRoot(std::unique_ptr<ui::Widget> root) {
 }
 
 void UiContext::ShowPopup(std::unique_ptr<ui::Widget> popup, Point at) {
-    ClosePopup();
+    PopupClosePending = true;
+    ProcessPendingPopupClose();
     PopupWidget = popup.get();
     Style& style = PopupWidget->MutableStyle();
     style.Position = PositionKind::Absolute;
@@ -164,8 +165,44 @@ void UiContext::ShowPopup(std::unique_ptr<ui::Widget> popup, Point at) {
 }
 
 void UiContext::ClosePopup() {
+    if (PopupWidget != nullptr) {
+        PopupClosePending = true;
+    }
+}
+
+bool UiContext::IsInPopupTree(ui::Widget* widget) {
+    if (widget == nullptr || PopupWidget == nullptr) {
+        return false;
+    }
+    for (ui::Widget* ancestor : PathTo(widget)) {
+        if (ancestor == PopupWidget) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void UiContext::ProcessPendingPopupClose() {
+    if (!PopupClosePending) {
+        return;
+    }
+    PopupClosePending = false;
     if (PopupWidget == nullptr) {
         return;
+    }
+    if (IsInPopupTree(HoveredWidget)) {
+        HoveredWidget->SetHovered(false);
+        HoveredWidget = nullptr;
+    }
+    if (IsInPopupTree(PressedWidget)) {
+        PressedWidget->SetPressed(false);
+        PressedWidget = nullptr;
+    }
+    if (IsInPopupTree(CaptureWidget)) {
+        CaptureWidget = nullptr;
+    }
+    if (IsInPopupTree(FocusValue.Focused())) {
+        FocusValue.SetFocused(nullptr);
     }
     Widget* popup = PopupWidget;
     PopupWidget = nullptr;
@@ -320,6 +357,11 @@ bool UiContext::DeliverToChain(Widget* target, const Event& event) {
 }
 
 void UiContext::HandleEvent(const Event& event) {
+    DispatchEvent(event);
+    ProcessPendingPopupClose();
+}
+
+void UiContext::DispatchEvent(const Event& event) {
     if (InternalRootWidget == nullptr) {
         return;
     }
@@ -478,6 +520,7 @@ void UiContext::AddAnimation(std::unique_ptr<ui::Animation> animation) {
 
 void UiContext::Render(rendering::rhi::RhiDevice& device, rendering::rhi::RhiSwapchain* swapchain,
                        double timeSeconds, Size logicalSize, float scale) {
+    ProcessPendingPopupClose();
     TimeValue = timeSeconds;
     if (scale > 0.0f) {
         ContentScaleValue = scale;

@@ -78,6 +78,9 @@ private:
     void PullLayoutRecursive(ui::Widget* widget, Point parentOffset);
     void ClearPaintRecursive(ui::Widget* widget);
     void ClearLayoutRecursive(ui::Widget* widget);
+    void DispatchEvent(const Event& event);
+    void ProcessPendingPopupClose();
+    bool IsInPopupTree(ui::Widget* widget);
 
     Theme ThemeValue;
     TypeRegistry RegistryValue;
@@ -94,6 +97,7 @@ private:
     ui::Widget* ContentRoot = nullptr;
     ui::Widget* OverlayWidget = nullptr;
     ui::Widget* PopupWidget = nullptr;
+    bool PopupClosePending = false;
 
     std::vector<std::unique_ptr<ui::Animation>> Animations;
     Size LastLogicalSize{0.0f, 0.0f};
