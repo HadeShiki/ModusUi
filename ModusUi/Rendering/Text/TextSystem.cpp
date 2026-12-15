@@ -76,6 +76,29 @@ struct TextSystem::Impl {
     std::unordered_map<std::string, std::shared_ptr<const TextLayout>> Layouts;
     std::unordered_map<std::string, FontId> FontRegistry;
     FontId DefaultFont{};
+    std::vector<int> FallbackFaces;
+
+    int FindCoveringFace(FontId font, std::uint32_t codepoint) const {
+        const int faceCount = static_cast<int>(Faces.size());
+        if (faceCount == 0) {
+            return -1;
+        }
+        const int startIndex =
+            (font.Valid() && font.Value < faceCount) ? font.Value : 0;
+        auto covers = [&](int index) {
+            FT_Face candidate = Faces[static_cast<std::size_t>(index)].Face;
+            return candidate != nullptr && FT_Get_Char_Index(candidate, codepoint) != 0;
+        };
+        if (covers(startIndex)) {
+            return startIndex;
+        }
+        for (int index = 0; index < faceCount; ++index) {
+            if (index != startIndex && covers(index)) {
+                return index;
+            }
+        }
+        return -1;
+    }
 
     GlyphCacheEntry RasterizeGlyph(FontId font, std::uint32_t codepoint) {
         std::string glyphKey;
@@ -88,17 +111,13 @@ struct TextSystem::Impl {
 
         GlyphCacheEntry entry;
         FT_Face face = nullptr;
-        const int startIndex = font.Valid() ? font.Value : 0;
-        for (int attempt = 0; attempt < static_cast<int>(Faces.size()); ++attempt) {
-            const int faceIndex = std::min(startIndex + attempt, static_cast<int>(Faces.size()) - 1);
-            FT_Face candidate = Faces[static_cast<std::size_t>(faceIndex)].Face;
-            if (candidate != nullptr && FT_Get_Char_Index(candidate, codepoint) != 0) {
-                face = candidate;
-                break;
-            }
-        }
-        if (face == nullptr && !Faces.empty()) {
-            face = Faces[static_cast<std::size_t>(std::max(0, startIndex))].Face;
+        const int coveringIndex = FindCoveringFace(font, codepoint);
+        if (coveringIndex >= 0) {
+            face = Faces[static_cast<std::size_t>(coveringIndex)].Face;
+        } else if (!Faces.empty()) {
+            const int fallbackIndex =
+                (font.Valid() && font.Value < static_cast<int>(Faces.size())) ? font.Value : 0;
+            face = Faces[static_cast<std::size_t>(fallbackIndex)].Face;
         }
         if (face != nullptr && FT_Load_Char(face, codepoint, FT_LOAD_RENDER) == 0) {
             entry.Empty = false;
@@ -179,6 +198,11 @@ FontId TextSystem::LoadFont(const std::string& path) {
     if (!IsInitialized()) {
         return {};
     }
+    for (int index = 0; index < static_cast<int>(P->Faces.size()); ++index) {
+        if (P->Faces[static_cast<std::size_t>(index)].Path == path) {
+            return FontId{index};
+        }
+    }
     FT_Face face = nullptr;
     if (FT_New_Face(P->Library, path.c_str(), 0, &face) != 0) {
         return {};
@@ -196,27 +220,102 @@ FontId TextSystem::LoadDefaultFont() {
     if (P->DefaultFont.Valid()) {
         return P->DefaultFont;
     }
-    std::vector<std::string> candidates;
+    const std::string fontsDir =
 #if defined(_WIN32)
-    candidates = {"C:\\Windows\\Fonts\\segoeui.ttf", "C:\\Windows\\Fonts\\arial.ttf",
-                  "C:\\Windows\\Fonts\\DejaVuSans.ttf"};
+        "C:\\Windows\\Fonts\\";
 #elif defined(__APPLE__)
-    candidates = {"/System/Library/Fonts/Supplemental/Arial.ttf",
-                  "/Library/Fonts/Arial.ttf", "/System/Library/Fonts/Helvetica.ttc"};
+        "/System/Library/Fonts/";
 #else
-    candidates = {"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                  "/usr/share/fonts/TTF/DejaVuSans.ttf",
-                  "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"};
+        "/usr/share/fonts/";
 #endif
-    for (const auto& path : candidates) {
+    auto firstExisting = [&](const std::vector<std::string>& candidates) -> FontId {
+        for (const auto& path : candidates) {
+            if (std::filesystem::exists(path)) {
+                FontId font = LoadFont(path);
+                if (font.Valid()) {
+                    return font;
+                }
+            }
+        }
+        return {};
+    };
+
+    std::vector<std::string> primaryCandidates;
+    std::vector<std::string> boldCandidates;
+    std::vector<std::string> mediumCandidates;
+    std::vector<std::string> fallbackCandidates;
+#if defined(_WIN32)
+    primaryCandidates = {fontsDir + "segoeui.ttf", fontsDir + "arial.ttf"};
+    boldCandidates = {fontsDir + "segoeuib.ttf", fontsDir + "arialbd.ttf"};
+    mediumCandidates = {fontsDir + "seguisb.ttf"};
+    fallbackCandidates = {
+        fontsDir + "msyh.ttc", fontsDir + "msjh.ttc", fontsDir + "simsun.ttc",
+        fontsDir + "mingliub.ttc", fontsDir + "YuGothR.ttc", fontsDir + "msgothic.ttc",
+        fontsDir + "malgun.ttf", fontsDir + "tahoma.ttf", fontsDir + "angsana.ttc",
+        fontsDir + "browalia.ttc", fontsDir + "cordia.ttc", fontsDir + "leelawad.ttf",
+        fontsDir + "LeelawUI.ttf", fontsDir + "Nirmala.ttc", fontsDir + "gadugi.ttf",
+        fontsDir + "ebrima.ttf", fontsDir + "mmrtext.ttf", fontsDir + "himalaya.ttf",
+        fontsDir + "phagspa.ttf", fontsDir + "monbaiti.ttc", fontsDir + "seguisym.ttf",
+        fontsDir + "sylfaen.ttf", fontsDir + "arial.ttf"};
+#elif defined(__APPLE__)
+    primaryCandidates = {fontsDir + "Supplemental/Arial.ttf", "/Library/Fonts/Arial.ttf",
+                         fontsDir + "Helvetica.ttc"};
+    boldCandidates = {fontsDir + "Supplemental/Arial Bold.ttf", "/Library/Fonts/Arial Bold.ttf"};
+    mediumCandidates = {};
+    fallbackCandidates = {
+        fontsDir + "Hiragino Sans GB.ttc", fontsDir + "Songti.ttc",
+        fontsDir + "AppleSDGothicNeo.ttc", fontsDir + "GeezaPro.ttc",
+        fontsDir + "DevanagariMT.ttc", fontsDir + "Supplemental/Arial Unicode.ttf",
+        fontsDir + "Supplemental/Tahoma.ttf", "/Library/Fonts/Arial Unicode.ttf",
+        fontsDir + "NotoSansArabic-Regular.ttf", fontsDir + "NotoSansHebrew-Regular.ttf",
+        fontsDir + "NotoSansDevanagari-Regular.ttf", fontsDir + "NotoSansThai-Regular.ttf"};
+#else
+    primaryCandidates = {fontsDir + "truetype/dejavu/DejaVuSans.ttf",
+                         fontsDir + "TTF/DejaVuSans.ttf",
+                         fontsDir + "truetype/liberation/LiberationSans-Regular.ttf"};
+    boldCandidates = {fontsDir + "truetype/dejavu/DejaVuSans-Bold.ttf",
+                      fontsDir + "truetype/liberation/LiberationSans-Bold.ttf"};
+    mediumCandidates = {};
+    fallbackCandidates = {
+        fontsDir + "opentype/noto/NotoSansCJK-Regular.ttc",
+        fontsDir + "truetype/noto/NotoSansCJK-Regular.ttc",
+        fontsDir + "truetype/noto/NotoSansArabic-Regular.ttf",
+        fontsDir + "truetype/noto/NotoSansHebrew-Regular.ttf",
+        fontsDir + "truetype/noto/NotoSansDevanagari-Regular.ttf",
+        fontsDir + "truetype/noto/NotoSansThai-Regular.ttf",
+        fontsDir + "truetype/noto/NotoSansLao-Regular.ttf",
+        fontsDir + "truetype/noto/NotoSansMyanmar-Regular.ttf",
+        fontsDir + "truetype/noto/NotoSansKhmer-Regular.ttf",
+        fontsDir + "truetype/noto/NotoSansEthiopic-Regular.ttf",
+        fontsDir + "truetype/noto/NotoSansGeorgian-Regular.ttf",
+        fontsDir + "truetype/noto/NotoSansArmenian-Regular.ttf",
+        fontsDir + "truetype/wqy/wqy-zenhei.ttc",
+        fontsDir + "truetype/takao-gothic/TakaoGothic.ttf",
+        fontsDir + "truetype/nanum/NanumGothic.ttf",
+        fontsDir + "truetype/dejavu/DejaVuSans.ttf",
+        fontsDir + "truetype/liberation/LiberationSans-Regular.ttf"};
+#endif
+
+    FontId primary = firstExisting(primaryCandidates);
+    if (!primary.Valid()) {
+        return {};
+    }
+    P->DefaultFont = primary;
+    for (const auto& path : fallbackCandidates) {
         if (std::filesystem::exists(path)) {
-            FontId font = LoadFont(path);
-            if (font.Valid()) {
-                return font;
+            FontId fallback = LoadFont(path);
+            if (fallback.Valid() && fallback.Value != primary.Value) {
+                P->FallbackFaces.push_back(fallback.Value);
             }
         }
     }
-    return {};
+    FontId bold = firstExisting(boldCandidates);
+    FontId medium = firstExisting(mediumCandidates);
+    RegisterFont("sans", primary);
+    RegisterFont("sans#Regular", primary);
+    RegisterFont("sans#Medium", medium.Valid() ? medium : primary);
+    RegisterFont("sans#Bold", bold.Valid() ? bold : primary);
+    return primary;
 }
 
 FontId TextSystem::DefaultFont() const { return P->DefaultFont; }
@@ -241,6 +340,12 @@ FontId TextSystem::FindFont(const std::string& key) const {
     }
     return P->DefaultFont;
 }
+
+bool TextSystem::HasRegisteredFont(const std::string& key) const {
+    return P->FontRegistry.find(key) != P->FontRegistry.end();
+}
+
+std::size_t TextSystem::LoadedFontCount() const { return P->Faces.size(); }
 
 std::shared_ptr<const TextLayout> TextSystem::Layout(std::string_view text,
                                                      const LayoutParams& params) {

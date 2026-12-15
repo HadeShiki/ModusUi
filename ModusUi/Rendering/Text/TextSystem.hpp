@@ -66,6 +66,8 @@ public:
     FontId DefaultFont() const;
     void RegisterFont(const std::string& key, FontId font);
     FontId FindFont(const std::string& key) const;
+    bool HasRegisteredFont(const std::string& key) const;
+    std::size_t LoadedFontCount() const;
 
     std::shared_ptr<const TextLayout> Layout(std::string_view text, const LayoutParams& params);
     Size Measure(std::string_view text, FontId font, float sizePx);
