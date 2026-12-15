@@ -21,6 +21,12 @@ public:
     void OnTextChanged(std::function<void(const std::string&)> callback) {
         TextChangedCallback = std::move(callback);
     }
+    void SetSize(ComponentSize size) {
+        SizeValue = size;
+        MarkDirty(DirtyLayout | DirtyPaint);
+        Yoga().MarkDirty();
+    }
+    ComponentSize GetSize() const { return SizeValue; }
 
     void OnPaint(Painter& painter) override;
     bool OnEvent(const Event& event, UiContext& context) override;
@@ -33,6 +39,7 @@ private:
     std::string TextValue;
     std::size_t Cursor = 0;
     float ScrollY = 0.0f;
+    ComponentSize SizeValue = ComponentSize::Medium;
     std::function<void(const std::string&)> TextChangedCallback;
 };
 

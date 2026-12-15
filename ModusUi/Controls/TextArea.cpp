@@ -23,18 +23,15 @@ void TextArea::SetText(std::string text) {
 }
 
 void TextArea::OnPaint(Painter& painter) {
-    const Theme& theme = painter.Theme();
-    PaintBackground(painter, *this, theme.Colors.Surface);
-    PaintBorderOnly(painter, *this, HasFocus() ? theme.Colors.Focus : theme.Colors.Border,
-                    HasFocus() ? 2.0f : theme.Borders.Width);
-    PaintFocusRing(painter, *this);
+    const ResolvedStyle resolved =
+        ResolveTextField(painter.Theme(), SizeValue, VisualStatesOf(*this), GetStyle());
+    PaintResolved(painter, *this, resolved);
     const Rect bounds = ContentBounds();
     if (bounds.IsEmpty()) {
         return;
     }
-    const float fontSize = FontSizeOf(painter, *this);
-    auto layout = painter.LayoutText(TextValue, painter.Text().DefaultFont(), fontSize, bounds.W,
-                                     rendering::text::TextAlignment::Left, true);
+    auto layout = painter.LayoutText(TextValue, resolved.Text, FontForStyle(painter, resolved.Text),
+                                     bounds.W, rendering::text::TextAlignment::Left, true);
     const float scale = painter.Scale();
     float caretY = 0.0f;
     for (const auto& line : layout->Lines) {
@@ -52,7 +49,7 @@ void TextArea::OnPaint(Painter& painter) {
     }
     ScrollY = std::max(0.0f, ScrollY);
     painter.PushClip(bounds);
-    painter.DrawTextLayout(*layout, {bounds.X, bounds.Y - ScrollY}, theme.Colors.TextPrimary);
+    painter.DrawTextLayout(*layout, {bounds.X, bounds.Y - ScrollY}, resolved.Foreground);
     painter.PopClip();
 }
 
@@ -178,20 +175,21 @@ bool TextArea::OnEvent(const Event& event, UiContext& context) {
 
 Size TextArea::MeasureContent(float maxWidth, bool constrained) {
     const MeasureEnv& env = GetMeasureEnv();
-    const Edges padding = PaddingOr(*this, {8.0f, 6.0f, 8.0f, 6.0f});
-    const float fontSize = FontSizeOfEnv(*this);
-    float height = fontSize * 1.25f * 3.0f;
+    Theme fallback;
+    const Theme& theme = env.ThemePtr != nullptr ? *env.ThemePtr : fallback;
+    const ResolvedStyle resolved =
+        ResolveTextField(theme, SizeValue, VisualStatesOf(*this), GetStyle());
+    const Edges padding = PaddingOr(*this, resolved.Padding);
+    float height = resolved.Text.Size * resolved.Text.LineHeight * 3.0f;
     float width = 200.0f;
     if (env.Text != nullptr) {
-        rendering::text::LayoutParams params;
-        params.Font = env.Font;
-        params.Size = fontSize * env.Scale;
-        params.MaxWidth = constrained ? maxWidth * env.Scale : 0.0f;
-        params.Wrap = constrained;
+        auto params = MakeLayoutParamsEnv(*this, resolved.Text, constrained ? maxWidth : 0.0f,
+                                          constrained);
         auto layout = env.Text->Layout(TextValue, params);
         const float scale = env.Scale > 0.0f ? env.Scale : 1.0f;
         width = layout->Width / scale;
-        height = std::max(layout->Height / scale, fontSize * 1.25f);
+        height = std::max(layout->Height / scale,
+                          resolved.Text.Size * resolved.Text.LineHeight);
     }
     if (constrained) {
         width = std::min(width, maxWidth);
