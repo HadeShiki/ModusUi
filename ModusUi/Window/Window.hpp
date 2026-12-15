@@ -23,6 +23,7 @@ public:
     Size LogicalSize() const;
     Size PhysicalSize() const;
     float ContentScale() const;
+    float RenderScale() const;
     void SetTitle(const std::string& title);
     bool ShouldClose() const;
     void RequestClose();

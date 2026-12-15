@@ -165,7 +165,7 @@ void Application::Run(int maxFrames) {
                 entry.Context->TickAnimations(deltaSeconds);
                 entry.Context->Render(*entry.Device, entry.Swapchain, timeSeconds,
                                       entry.WindowValue->LogicalSize(),
-                                      entry.WindowValue->ContentScale());
+                                      entry.WindowValue->RenderScale());
             }
             firstFrame = false;
             ++framesRendered;

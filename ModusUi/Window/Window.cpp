@@ -28,6 +28,15 @@ float Window::ContentScale() const {
     return scale > 0.0f ? scale : CachedScale;
 }
 
+float Window::RenderScale() const {
+    const Size logical = LogicalSize();
+    const Size physical = PhysicalSize();
+    if (logical.W > 0.0f && physical.W > 0.0f) {
+        return physical.W / logical.W;
+    }
+    return ContentScale();
+}
+
 void Window::SetTitle(const std::string& title) { Platform->SetTitle(title); }
 
 bool Window::GetClipboardText(std::string& out) const { return Platform->GetClipboardText(out); }
