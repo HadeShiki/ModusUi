@@ -16,6 +16,10 @@ public:
         CompositorRef.StrokeRoundedRect({0.0f, 0.0f, 100.0f, 40.0f}, 6.0f, 1.0f, Color::White());
     }
     void CircleFill() { CompositorRef.FillCircle({20.0f, 20.0f}, 10.0f, Color::White()); }
+    void RoundedGradientFill() {
+        CompositorRef.FillRoundedGradientRect({0.0f, 0.0f, 100.0f, 40.0f}, 6.0f, Color::White(),
+                                              Color::Black());
+    }
     void PlainRectFill() { CompositorRef.FillRect({0.0f, 0.0f, 100.0f, 40.0f}, Color::White()); }
 
     rendering::Compositor CompositorRef;
@@ -47,4 +51,8 @@ TEST_CASE("Circle fill closes the fan") {
 
 TEST_CASE("Plain rect fill stays a quad") {
     REQUIRE(CountTriangles(&GeometryProbe::PlainRectFill) == 2);
+}
+
+TEST_CASE("Rounded gradient fill uses the closed rounded fan") {
+    REQUIRE(CountTriangles(&GeometryProbe::RoundedGradientFill) == 28);
 }
