@@ -57,21 +57,21 @@ void Slider::OnPaint(Painter& painter) {
     const Theme& theme = painter.Theme();
     PaintFocusRing(painter, *this);
     const Rect track = TrackRect();
-    painter.FillRoundedRect(track, track.H * 0.5f, theme.SurfaceAlt);
+    painter.FillRoundedRect(track, track.H * 0.5f, theme.Colors.SurfaceVariant);
     const double range = MaxValue - MinValue;
     const float fraction =
         range > 0.0 ? static_cast<float>((CurrentValue - MinValue) / range) : 0.0f;
     if (fraction > 0.0f) {
         painter.FillRoundedRect({track.X, track.Y, track.W * fraction, track.H},
-                                track.H * 0.5f, theme.Accent);
+                                track.H * 0.5f, theme.Colors.Primary);
     }
     const Point thumb{CenterX(track, fraction), track.Y + track.H * 0.5f};
     const float thumbRadius = IsHovered() || IsPressed() ? 10.0f : 9.0f;
-    painter.FillCircle(thumb, thumbRadius, theme.Surface);
+    painter.FillCircle(thumb, thumbRadius, theme.Colors.Surface);
     painter.FillCircle(thumb, thumbRadius, Color::Transparent());
     painter.StrokeRoundedRect(
         {thumb.X - thumbRadius, thumb.Y - thumbRadius, thumbRadius * 2.0f, thumbRadius * 2.0f},
-        thumbRadius, 2.0f, theme.Accent);
+        thumbRadius, 2.0f, theme.Colors.Primary);
 }
 
 bool Slider::OnEvent(const Event& event, UiContext& context) {
@@ -127,7 +127,7 @@ Size Slider::MeasureContent(float maxWidth, bool constrained) {
     (void)maxWidth;
     (void)constrained;
     const MeasureEnv& env = GetMeasureEnv();
-    const float height = env.ThemePtr != nullptr ? env.ThemePtr->ControlHeight : 28.0f;
+    const float height = env.ThemePtr != nullptr ? env.ThemePtr->Components.Button.HeightMedium : 28.0f;
     return {160.0f, height};
 }
 
