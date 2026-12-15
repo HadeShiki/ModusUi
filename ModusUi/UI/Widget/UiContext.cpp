@@ -31,10 +31,18 @@ UiContext::UiContext() : UiContext(Theme::Dark()) {}
 UiContext::UiContext(Theme theme) : ThemeValue(std::move(theme)) {
     TextSystemValue.LoadDefaultFont();
     const rendering::text::FontId defaultFont = TextSystemValue.DefaultFont();
-    TextSystemValue.RegisterFont("sans", defaultFont);
-    TextSystemValue.RegisterFont("sans#Regular", defaultFont);
-    TextSystemValue.RegisterFont("sans#Medium", defaultFont);
-    TextSystemValue.RegisterFont("sans#Bold", defaultFont);
+    if (defaultFont.Valid()) {
+        TextSystemValue.RegisterFont("sans", defaultFont);
+        if (!TextSystemValue.HasRegisteredFont("sans#Regular")) {
+            TextSystemValue.RegisterFont("sans#Regular", defaultFont);
+        }
+        if (!TextSystemValue.HasRegisteredFont("sans#Medium")) {
+            TextSystemValue.RegisterFont("sans#Medium", defaultFont);
+        }
+        if (!TextSystemValue.HasRegisteredFont("sans#Bold")) {
+            TextSystemValue.RegisterFont("sans#Bold", defaultFont);
+        }
+    }
     RegisterBuiltinTypes();
 
     InternalRootOwned = std::make_unique<Widget>();
