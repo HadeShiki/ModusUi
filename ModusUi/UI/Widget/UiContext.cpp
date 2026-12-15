@@ -57,6 +57,15 @@ UiContext::UiContext(Theme theme) : ThemeValue(std::move(theme)) {
     InternalRootWidget->AddChildWidget(std::move(overlay));
 }
 
+void UiContext::SetTheme(Theme theme) {
+    ThemeValue = std::move(theme);
+    WalkWidgets(InternalRootWidget, [](Widget& widget) {
+        widget.MarkDirty(DirtyAll);
+        widget.Yoga().MarkDirty();
+    });
+    RequestRepaint();
+}
+
 void UiContext::RegisterBuiltinTypes() {
     TypeInfo objectInfo;
     objectInfo.Name = "Object";
