@@ -279,6 +279,8 @@ ResolvedStyle ResolveProgressBar(const Theme& theme, const VisualStateSet& state
     resolved.CornerRadius = theme.Radius.Full;
     resolved.Text = ResolveTextStyle(theme, TypographyRole::Body, style);
     resolved.TrackHeight = theme.Components.ProgressBar.TrackHeight;
+    resolved.MinHeight = theme.Components.ProgressBar.TrackHeight;
+    resolved.Height = resolved.MinHeight;
     resolved.Fill = theme.Colors.Primary;
     resolved.FillAlt = LerpColor(theme.Colors.Primary, Color::Black(), 0.25f);
     resolved.Accent = theme.Colors.Primary;
@@ -323,13 +325,27 @@ ResolvedStyle ResolveSeparator(const Theme& theme, const VisualStateSet& states,
     resolved.Background = theme.Colors.Border;
     resolved.Foreground = theme.Colors.Border;
     resolved.BorderColor = theme.Colors.Border;
-    resolved.BorderWidth = 0.0f;
+    resolved.BorderWidth = theme.Borders.Width;
     resolved.CornerRadius = 0.0f;
     resolved.Text = ResolveTextStyle(theme, TypographyRole::Body, style);
     ApplyStyleOverrides(resolved, style, states, theme);
     if (states.Disabled && !style.Background.has_value()) {
         resolved.Background = theme.Colors.DisabledContainer;
     }
+    return resolved;
+}
+
+ResolvedStyle ResolvePopup(const Theme& theme, const VisualStateSet& states, const Style& style) {
+    ResolvedStyle resolved;
+    resolved.Background = theme.Colors.SurfaceElevated;
+    resolved.Foreground = theme.Colors.TextPrimary;
+    resolved.BorderColor = theme.Colors.Border;
+    resolved.BorderWidth = theme.Borders.Width;
+    resolved.CornerRadius = theme.Radius.Medium;
+    resolved.Text = ResolveTextStyle(theme, TypographyRole::Body, style);
+    resolved.Shadow = theme.Elevation.Medium;
+    resolved.UseShadow = true;
+    ApplyStyleOverrides(resolved, style, states, theme);
     return resolved;
 }
 

@@ -69,5 +69,6 @@ ResolvedStyle ResolveLabel(const Theme& theme, TypographyRole role, const Visual
 ResolvedStyle ResolvePanel(const Theme& theme, SurfaceKind kind, const VisualStateSet& states,
                            const Style& style);
 ResolvedStyle ResolveSeparator(const Theme& theme, const VisualStateSet& states, const Style& style);
+ResolvedStyle ResolvePopup(const Theme& theme, const VisualStateSet& states, const Style& style);
 
 } // namespace modusui
