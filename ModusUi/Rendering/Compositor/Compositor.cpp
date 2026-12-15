@@ -293,6 +293,12 @@ bool Compositor::Flush(rhi::RhiDevice& device, rhi::RhiSwapchain* swapchain) {
     if (!device.BeginFrame(swapchain)) {
         return false;
     }
+    if (Scale != 1.0f) {
+        for (rhi::Vertex& vertex : Vertices) {
+            vertex.X *= Scale;
+            vertex.Y *= Scale;
+        }
+    }
     std::size_t runStart = 0;
     while (runStart < Commands.size()) {
         std::size_t runEnd = runStart + 1;
