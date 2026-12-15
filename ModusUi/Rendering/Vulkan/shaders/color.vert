@@ -15,6 +15,6 @@ void main() {
     fragmentUv = inUv;
     fragmentColor = inColor;
     float x = inPosition.x / Push.Size.x * 2.0 - 1.0;
-    float y = 1.0 - inPosition.y / Push.Size.y * 2.0;
+    float y = inPosition.y / Push.Size.y * 2.0 - 1.0;
     gl_Position = vec4(x, y, 0.0, 1.0);
 }
