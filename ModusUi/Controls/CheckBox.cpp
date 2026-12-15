@@ -32,31 +32,34 @@ void CheckBox::BindChecked(ObservableValue<bool>& source) {
 }
 
 void CheckBox::OnPaint(Painter& painter) {
-    const Theme& theme = painter.Theme();
+    const ResolvedStyle resolved =
+        ResolveCheckBox(painter.Theme(), VisualStatesOf(*this), Checked, GetStyle());
     const Rect bounds = Bounds();
-    const float boxSize = 18.0f;
+    const float boxSize = resolved.BoxSize;
     const float boxY = bounds.Y + std::max(0.0f, (bounds.H - boxSize) * 0.5f);
     Rect box{bounds.X + 2.0f, boxY, boxSize, boxSize};
-    const Color boxBg = Checked ? theme.Colors.Primary : theme.Colors.Surface;
-    painter.FillRoundedRect(box, 4.0f, boxBg);
-    painter.StrokeRoundedRect(box, 4.0f, 1.0f, Checked ? theme.Colors.Primary : theme.Colors.BorderStrong);
-    if (Checked) {
-        const Point left{box.X + 4.0f, box.Y + box.H * 0.55f};
-        const Point mid{box.X + box.W * 0.42f, box.Y + box.H * 0.78f};
-        const Point right{box.X + box.W - 4.0f, box.Y + box.H * 0.28f};
-        painter.DrawLine(left, mid, 2.0f, theme.Colors.OnPrimary);
-        painter.DrawLine(mid, right, 2.0f, theme.Colors.OnPrimary);
+    const float radius = ClampRadius(resolved.CornerRadius, box);
+    painter.FillRoundedRect(box, radius, resolved.Fill);
+    if (resolved.BorderWidth > 0.0f) {
+        painter.StrokeRoundedRect(box.Inset(resolved.BorderWidth * 0.5f), radius,
+                                  resolved.BorderWidth, resolved.BorderColor);
     }
-    PaintFocusRing(painter, *this);
+    if (Checked && resolved.Accent.A > 0.0f) {
+        const Point left{box.X + box.W * 0.22f, box.Y + box.H * 0.55f};
+        const Point mid{box.X + box.W * 0.42f, box.Y + box.H * 0.78f};
+        const Point right{box.X + box.W * 0.82f, box.Y + box.H * 0.28f};
+        painter.DrawLine(left, mid, resolved.Stroke, resolved.Accent);
+        painter.DrawLine(mid, right, resolved.Stroke, resolved.Accent);
+    }
+    PaintFocusRing(painter, *this, resolved);
     if (!TextValue.empty()) {
-        const Rect textBounds{bounds.X + boxSize + 10.0f, bounds.Y, bounds.W - boxSize - 12.0f,
-                              bounds.H};
-        const float fontSize = FontSizeOf(painter, *this);
-        auto layout = painter.LayoutText(TextValue, painter.Text().DefaultFont(), fontSize, 0.0f,
+        const float textX = bounds.X + 2.0f + boxSize + resolved.Gap;
+        auto layout = painter.LayoutText(TextValue, resolved.Text,
+                                         FontForStyle(painter, resolved.Text), 0.0f,
                                          rendering::text::TextAlignment::Left, false);
         const float offsetY =
             std::max(0.0f, (bounds.H - layout->Height / painter.Scale()) * 0.5f);
-        painter.DrawTextLayout(*layout, {textBounds.X, bounds.Y + offsetY}, theme.Colors.TextPrimary);
+        painter.DrawTextLayout(*layout, {textX, bounds.Y + offsetY}, resolved.Foreground);
     }
 }
 
@@ -85,19 +88,21 @@ bool CheckBox::OnEvent(const Event& event, UiContext& context) {
 
 Size CheckBox::MeasureContent(float maxWidth, bool constrained) {
     const MeasureEnv& env = GetMeasureEnv();
-    const float fontSize = FontSizeOfEnv(*this);
+    Theme fallback;
+    const Theme& theme = env.ThemePtr != nullptr ? *env.ThemePtr : fallback;
+    const ResolvedStyle resolved =
+        ResolveCheckBox(theme, VisualStatesOf(*this), Checked, GetStyle());
     float textWidth = 0.0f;
+    float textHeight = resolved.Text.Size * resolved.Text.LineHeight;
     if (env.Text != nullptr && !TextValue.empty()) {
-        rendering::text::LayoutParams params;
-        params.Font = env.Font;
-        params.Size = fontSize * env.Scale;
-        params.Wrap = false;
+        auto params = MakeLayoutParamsEnv(*this, resolved.Text, 0.0f, false);
         auto layout = env.Text->Layout(TextValue, params);
         const float scale = env.Scale > 0.0f ? env.Scale : 1.0f;
         textWidth = layout->Width / scale;
+        textHeight = layout->Height / scale;
     }
-    const float height = std::max(20.0f, fontSize * 1.25f);
-    float width = 28.0f + textWidth;
+    const float height = std::max(resolved.BoxSize + 2.0f, textHeight);
+    float width = 2.0f + resolved.BoxSize + resolved.Gap + textWidth;
     if (constrained) {
         width = std::min(width, maxWidth);
     }
