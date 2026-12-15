@@ -159,7 +159,12 @@ ResolvedStyle ResolveTextField(const Theme& theme, ComponentSize size, const Vis
     resolved.Height = resolved.MinHeight;
     resolved.Accent = theme.Colors.Primary;
     resolved.SelectionBackground = WithAlphaValue(theme.Colors.Primary, 0.35f);
+    resolved.ChevronSize = theme.Components.ComboBox.ChevronSize;
+    resolved.Stroke = theme.Borders.StrongWidth;
     ApplyStyleOverrides(resolved, style, states, theme);
+    resolved.MutedForeground =
+        states.Disabled ? theme.Colors.DisabledContent : theme.Colors.TextSecondary;
+    resolved.MutedForeground.A *= style.Opacity;
     return resolved;
 }
 

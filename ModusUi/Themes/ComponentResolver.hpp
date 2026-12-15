@@ -29,6 +29,8 @@ struct ResolvedStyle {
     Color Fill = Color::Transparent();
     Color FillAlt = Color::Transparent();
     Color SelectionBackground = Color::Transparent();
+    Color MutedForeground = Color::Transparent();
+    float ChevronSize = 0.0f;
     float BoxSize = 0.0f;
     float Gap = 0.0f;
     float InnerRatio = 0.0f;
