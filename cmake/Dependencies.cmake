@@ -20,7 +20,8 @@ CPMAddPackage(
 CPMAddPackage(
   NAME freetype
   GITHUB_REPOSITORY freetype/freetype
-  GIT_TAG VER-2-13-3)
+  GIT_TAG VER-2-13-3
+  OPTIONS "FT_DISABLE_BROTLI ON")
 
 CPMAddPackage(
   NAME stb
