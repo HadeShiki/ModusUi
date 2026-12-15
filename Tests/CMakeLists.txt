@@ -7,7 +7,8 @@ add_executable(ModusUiTests
   test_tokens.cpp
   test_resolver.cpp
   test_theme_switch.cpp
-  test_compositor_scale.cpp)
+  test_compositor_scale.cpp
+  test_compositor_geometry.cpp)
 
 target_link_libraries(ModusUiTests PRIVATE ModusUi doctest::doctest)
 modusui_apply_warnings(ModusUiTests)
