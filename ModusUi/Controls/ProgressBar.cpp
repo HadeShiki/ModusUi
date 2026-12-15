@@ -10,13 +10,13 @@ void ProgressBar::OnPaint(Painter& painter) {
     if (track.IsEmpty()) {
         return;
     }
-    painter.FillRoundedRect(track, track.H * 0.5f, theme.SurfaceAlt);
+    painter.FillRoundedRect(track, track.H * 0.5f, theme.Colors.SurfaceVariant);
     if (CurrentValue > 0.0) {
         const Rect fill{track.X, track.Y, track.W * static_cast<float>(CurrentValue), track.H};
-        painter.FillGradientRect(fill, theme.Accent, Darken(theme.Accent, 0.15f),
-                                 Darken(theme.Accent, 0.25f), theme.Accent);
+        painter.FillGradientRect(fill, theme.Colors.Primary, Darken(theme.Colors.Primary, 0.15f),
+                                 Darken(theme.Colors.Primary, 0.25f), theme.Colors.Primary);
         // GradientRect is axis-aligned; clip the rounded ends visually by stroking.
-        painter.StrokeRoundedRect(track, track.H * 0.5f, 1.0f, theme.Border);
+        painter.StrokeRoundedRect(track, track.H * 0.5f, 1.0f, theme.Colors.Border);
     }
 }
 
