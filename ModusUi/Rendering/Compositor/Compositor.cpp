@@ -108,7 +108,7 @@ const std::vector<rhi::Vertex>& Compositor::CachedCircle(float radius) {
     std::vector<rhi::Vertex> vertices;
     vertices.push_back(MakeVertex(0.0f, 0.0f, 0.0f, 0.0f, Color::White()));
     constexpr int SEGMENTS = 28;
-    for (int i = 0; i <= SEGMENTS; ++i) {
+    for (int i = 0; i < SEGMENTS; ++i) {
         const float angle = 2.0f * PI * static_cast<float>(i) / SEGMENTS;
         vertices.push_back(
             MakeVertex(std::cos(angle) * radius, std::sin(angle) * radius, 0.0f, 0.0f, Color::White()));
@@ -135,6 +135,9 @@ void Compositor::AppendTriangles(const std::vector<rhi::Vertex>& vertices,
         Indices.push_back(base + static_cast<std::uint32_t>(i));
         Indices.push_back(base + static_cast<std::uint32_t>(i + 1));
     }
+    Indices.push_back(base);
+    Indices.push_back(base + static_cast<std::uint32_t>(vertices.size() - 1));
+    Indices.push_back(base + 1);
     command.IndexCount = static_cast<std::uint32_t>(Indices.size()) - command.IndexStart;
     Vertices.insert(Vertices.end(), vertices.begin(), vertices.end());
     Commands.push_back(command);
@@ -226,6 +229,9 @@ void Compositor::StrokeRoundedRect(Rect rect, float radius, float width, Color c
         const std::uint32_t i1 = o0 + 3;
         Indices.insert(Indices.end(), {o0, o1, i0, o1, i1, i0});
     }
+    const std::uint32_t lastOuter = base + static_cast<std::uint32_t>((outer.size() - 1) * 2);
+    const std::uint32_t lastInner = lastOuter + 1;
+    Indices.insert(Indices.end(), {lastOuter, base, lastInner, base, base + 1, lastInner});
     command.IndexCount = static_cast<std::uint32_t>(Indices.size()) - command.IndexStart;
     Vertices.insert(Vertices.end(), vertices.begin(), vertices.end());
     Commands.push_back(command);
