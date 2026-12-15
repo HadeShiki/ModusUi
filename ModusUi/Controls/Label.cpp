@@ -52,7 +52,7 @@ void Label::OnPaint(Painter& painter) {
     if (layout->Lines.size() == 1) {
         offsetY = std::max(0.0f, (bounds.H - layout->Height / painter.Scale()) * 0.5f);
     }
-    const Color color = style.TextColor.has_value() ? *style.TextColor : painter.Theme().Text;
+    const Color color = style.TextColor.has_value() ? *style.TextColor : painter.Theme().Colors.TextPrimary;
     painter.DrawTextLayout(*layout, {bounds.X, bounds.Y + offsetY}, color);
 }
 
