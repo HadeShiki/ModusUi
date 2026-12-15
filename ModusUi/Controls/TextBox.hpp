@@ -26,6 +26,12 @@ public:
     }
     void SetReadOnly(bool readOnly) { ReadOnly = readOnly; }
     bool IsReadOnly() const { return ReadOnly; }
+    void SetSize(ComponentSize size) {
+        SizeValue = size;
+        MarkDirty(DirtyLayout | DirtyPaint);
+        Yoga().MarkDirty();
+    }
+    ComponentSize GetSize() const { return SizeValue; }
     void OnTextChanged(std::function<void(const std::string&)> callback) {
         TextChangedCallback = std::move(callback);
     }
@@ -57,6 +63,7 @@ private:
     std::size_t SelectionAnchor = std::string::npos;
     float ScrollX = 0.0f;
     bool ReadOnly = false;
+    ComponentSize SizeValue = ComponentSize::Medium;
     std::function<void(const std::string&)> TextChangedCallback;
 };
 

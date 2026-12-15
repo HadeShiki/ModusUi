@@ -118,23 +118,19 @@ std::size_t TextBox::ByteIndexForX(const rendering::text::TextLayout& layout,
 }
 
 void TextBox::OnPaint(Painter& painter) {
-    const Theme& theme = painter.Theme();
-    PaintBackground(painter, *this, theme.Colors.Surface);
-    PaintBorderOnly(painter, *this, HasFocus() ? theme.Colors.Focus : theme.Colors.Border,
-                    HasFocus() ? 2.0f : theme.Borders.Width);
-    PaintFocusRing(painter, *this);
+    const ResolvedStyle resolved =
+        ResolveTextField(painter.Theme(), SizeValue, VisualStatesOf(*this), GetStyle());
+    PaintResolved(painter, *this, resolved);
 
     const Rect bounds = ContentBounds();
     if (bounds.IsEmpty()) {
         return;
     }
-    const float fontSize = FontSizeOf(painter, *this);
     const std::string& display = TextValue.empty() && !HasFocus() ? PlaceholderValue : TextValue;
-    const Color textColor = TextValue.empty() && !HasFocus() ? theme.Colors.TextSecondary
-                                : (GetStyle().TextColor.has_value() ? *GetStyle().TextColor
-                                                                    : theme.Colors.TextPrimary);
-    auto layout = painter.LayoutText(display, painter.Text().DefaultFont(), fontSize, 0.0f,
-                                     rendering::text::TextAlignment::Left, false);
+    const Color textColor =
+        TextValue.empty() && !HasFocus() ? resolved.MutedForeground : resolved.Foreground;
+    auto layout = painter.LayoutText(display, resolved.Text, FontForStyle(painter, resolved.Text),
+                                     0.0f, rendering::text::TextAlignment::Left, false);
     // Convert layout-space (scaled px) carets scrolling into logical space.
     const float scale = painter.Scale();
     float caretLogical = 0.0f;
@@ -172,7 +168,7 @@ void TextBox::OnPaint(Painter& painter) {
             }();
             painter.FillRect({bounds.X + selStart - ScrollX, bounds.Y + 2.0f,
                               std::max(1.0f, selEnd - selStart), bounds.H - 4.0f},
-                             WithAlpha(theme.Colors.Primary, 0.35f));
+                             resolved.SelectionBackground);
         }
     }
 
@@ -192,9 +188,9 @@ void TextBox::OnPaint(Painter& painter) {
         const bool caretOn = (blinkPhase - static_cast<double>(static_cast<long long>(blinkPhase))) < 0.6;
         if (caretOn || TextValue.empty()) {
             const float caretX = bounds.X + caretLogical - ScrollX;
-            const float caretH = fontSize * 1.15f;
+            const float caretH = resolved.Text.Size * resolved.Text.LineHeight;
             painter.FillRect({caretX, bounds.Y + (bounds.H - caretH) * 0.5f, 1.5f, caretH},
-                             theme.Colors.TextPrimary);
+                             resolved.Accent);
         }
     }
 }
@@ -210,13 +206,12 @@ bool TextBox::OnEvent(const Event& event, UiContext& context) {
         const MeasureEnv env = GetMeasureEnv();
         if (button->Down) {
             const Rect bounds = ContentBounds();
-            const float fontSize = FontSizeOfEnv(*this);
-            auto layout = env.Text != nullptr
-                              ? env.Text->Layout(
-                                    TextValue,
-                                    {env.Font, fontSize * env.Scale, 0.0f,
-                                     rendering::text::TextAlignment::Left, 1.25f, false})
-                              : nullptr;
+            Theme fallbackTheme;
+            const Theme& envTheme = env.ThemePtr != nullptr ? *env.ThemePtr : fallbackTheme;
+            const ResolvedStyle resolvedEnv =
+                ResolveTextField(envTheme, SizeValue, VisualStatesOf(*this), GetStyle());
+            auto params = MakeLayoutParamsEnv(*this, resolvedEnv.Text, 0.0f, false);
+            auto layout = env.Text != nullptr ? env.Text->Layout(TextValue, params) : nullptr;
             if (layout != nullptr) {
                 const float scale = env.Scale > 0.0f ? env.Scale : 1.0f;
                 rendering::text::TextLayout logical = *layout;
@@ -244,12 +239,14 @@ bool TextBox::OnEvent(const Event& event, UiContext& context) {
     if (const auto* pos = std::get_if<MousePositionEvent>(&event)) {
         if (IsPressed() && SelectionAnchor != std::string::npos) {
             const Rect bounds = ContentBounds();
-            const float fontSize = FontSizeOfEnv(*this);
             const MeasureEnv env = GetMeasureEnv();
             if (env.Text != nullptr) {
-                auto layout = env.Text->Layout(
-                    TextValue, {env.Font, fontSize * env.Scale, 0.0f,
-                                rendering::text::TextAlignment::Left, 1.25f, false});
+                Theme fallbackTheme;
+                const Theme& envTheme = env.ThemePtr != nullptr ? *env.ThemePtr : fallbackTheme;
+                const ResolvedStyle resolvedEnv =
+                    ResolveTextField(envTheme, SizeValue, VisualStatesOf(*this), GetStyle());
+                auto params = MakeLayoutParamsEnv(*this, resolvedEnv.Text, 0.0f, false);
+                auto layout = env.Text->Layout(TextValue, params);
                 rendering::text::TextLayout logical = *layout;
                 const float scale = env.Scale > 0.0f ? env.Scale : 1.0f;
                 for (auto& line : logical.Lines)
@@ -388,25 +385,25 @@ bool TextBox::OnEvent(const Event& event, UiContext& context) {
 
 Size TextBox::MeasureContent(float maxWidth, bool constrained) {
     const MeasureEnv& env = GetMeasureEnv();
-    const Edges padding = PaddingOr(*this, {8.0f, 4.0f, 8.0f, 4.0f});
-    const float fontSize = FontSizeOfEnv(*this);
+    Theme fallback;
+    const Theme& theme = env.ThemePtr != nullptr ? *env.ThemePtr : fallback;
+    const ResolvedStyle resolved =
+        ResolveTextField(theme, SizeValue, VisualStatesOf(*this), GetStyle());
+    const Edges padding = PaddingOr(*this, resolved.Padding);
     float textWidth = 0.0f;
+    float textHeight = resolved.Text.Size * resolved.Text.LineHeight;
     if (env.Text != nullptr && !TextValue.empty()) {
-        rendering::text::LayoutParams params;
-        params.Font = env.Font;
-        params.Size = fontSize * env.Scale;
-        params.Wrap = false;
+        auto params = MakeLayoutParamsEnv(*this, resolved.Text, 0.0f, false);
         auto layout = env.Text->Layout(TextValue, params);
         const float scale = env.Scale > 0.0f ? env.Scale : 1.0f;
         textWidth = layout->Width / scale;
+        textHeight = layout->Height / scale;
     }
     float width = std::max(textWidth + padding.Horizontal(), 120.0f);
     if (constrained) {
         width = std::min(width, maxWidth);
     }
-    const float minHeight =
-        env.ThemePtr != nullptr ? env.ThemePtr->Components.Button.HeightMedium : fontSize * 1.25f;
-    return {width, std::max(fontSize * 1.25f + padding.Vertical(), minHeight)};
+    return {width, std::max(textHeight + padding.Vertical(), resolved.MinHeight)};
 }
 
 AccessibleInfo TextBox::Accessibility() const {
