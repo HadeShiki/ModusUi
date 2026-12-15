@@ -97,3 +97,41 @@ TEST_CASE("TextSystem measures with the platform default font") {
     REQUIRE(again.get() == wrapped.get());
     REQUIRE(text.CacheSize() >= 1);
 }
+
+TEST_CASE("Default font loads a fallback chain and weight variants") {
+    TextSystem text;
+    if (!text.IsInitialized()) {
+        WARN("FreeType failed to initialize; skipping font chain test");
+        return;
+    }
+    FontId font = text.LoadDefaultFont();
+    if (!font.Valid()) {
+        WARN("No default font found on this system; skipping font chain test");
+        return;
+    }
+    REQUIRE(text.LoadedFontCount() >= 1);
+    REQUIRE(text.HasRegisteredFont("sans#Regular"));
+    REQUIRE(text.HasRegisteredFont("sans#Medium"));
+    REQUIRE(text.HasRegisteredFont("sans#Bold"));
+#if defined(_WIN32)
+    REQUIRE(text.LoadedFontCount() >= 5);
+    REQUIRE(text.FindFont("sans#Bold") != text.FindFont("sans#Regular"));
+#endif
+    const std::vector<std::string> samples = {
+        "Hello", "\xE4\xBD\xA0\xE5\xA5\xBD", "\xD8\xB3\xD9\x84\xD8\xA7\xD9\x85",
+        "\xE0\xB8\xAA\xE0\xB8\xA7\xE0\xB8\xB1\xE0\xB8\xAA\xE0\xB8\x94\xE0\xB8\xB5",
+        "\xE0\xA4\xB9\xE0\xA4\xBF\xE0\xA4\xA8\xE0\xA5\x8D\xE0\xA4\xA6\xE0\xA5\x80"};
+    for (const auto& sample : samples) {
+        LayoutParams params;
+        params.Font = font;
+        params.Size = 20.0f;
+        params.Wrap = false;
+        auto layout = text.Layout(sample, params);
+        REQUIRE_FALSE(layout->Lines.empty());
+        bool hasGlyph = false;
+        for (const auto& line : layout->Lines) {
+            hasGlyph = hasGlyph || !line.Glyphs.empty();
+        }
+        REQUIRE(hasGlyph);
+    }
+}
