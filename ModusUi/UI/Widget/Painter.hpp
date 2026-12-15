@@ -56,6 +56,21 @@ public:
     void PushClip(Rect rect) { CompositorRef.PushScissor(rect); }
     void PopClip() { CompositorRef.PopScissor(); }
 
+    void DropShadow(Rect rect, float radius, const ShadowStyle& shadow) {
+        if (shadow.Alpha <= 0.0f) {
+            return;
+        }
+        for (int i = 3; i >= 1; --i) {
+            const float t = static_cast<float>(i) / 3.0f;
+            const float spread = shadow.Spread * t;
+            Color layer = {0.0f, 0.0f, 0.0f, shadow.Alpha * t * 0.4f};
+            CompositorRef.FillRoundedRect(
+                {rect.X - spread * 0.5f, rect.Y + shadow.OffsetY * t, rect.W + spread,
+                 rect.H + spread},
+                radius + spread * 0.5f, layer);
+        }
+    }
+
     void DropShadow(Rect rect, float radius, Color color) {
         for (int i = 3; i >= 1; --i) {
             Color layer = color;
@@ -81,6 +96,22 @@ public:
         return TextRef.Layout(text, params);
     }
 
+    std::shared_ptr<const rendering::text::TextLayout> LayoutText(
+        std::string_view text, const TextStyle& style, rendering::text::FontId font,
+        float maxWidth = 0.0f,
+        rendering::text::TextAlignment alignment = rendering::text::TextAlignment::Left,
+        bool wrap = true) {
+        rendering::text::LayoutParams params;
+        params.Font = font;
+        params.Size = Scaled(style.Size);
+        params.MaxWidth = Scaled(maxWidth);
+        params.Alignment = alignment;
+        params.LineHeight = style.LineHeight;
+        params.Wrap = wrap;
+        params.LetterSpacing = Scaled(style.LetterSpacing);
+        return TextRef.Layout(text, params);
+    }
+
     void DrawTextLayout(const rendering::text::TextLayout& layout, Point origin, Color color) {
         for (const auto& line : layout.Lines) {
             for (const auto& glyph : line.Glyphs) {
@@ -94,6 +125,14 @@ public:
                 CompositorRef.DrawGlyphQuad(texture, dest, glyph.Uv, color);
             }
         }
+    }
+
+    void DrawText(std::string_view text, Rect bounds, const TextStyle& style,
+                  rendering::text::FontId font, Color color,
+                  rendering::text::TextAlignment alignment = rendering::text::TextAlignment::Left,
+                  bool wrap = true) {
+        auto layout = LayoutText(text, style, font, bounds.W, alignment, wrap);
+        DrawTextLayout(*layout, {bounds.X, bounds.Y}, color);
     }
 
     void DrawText(std::string_view text, Rect bounds, rendering::text::FontId font, float fontSize,
