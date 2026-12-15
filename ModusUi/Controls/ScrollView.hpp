@@ -12,6 +12,8 @@ public:
     ScrollView() {
         SetName("ScrollView");
         SetClipChildren(true);
+        MutableStyle().FlexGrow = 1.0f;
+        MutableStyle().FlexShrink = 1.0f;
     }
     const char* ClassName() const override { return "ScrollView"; }
 
