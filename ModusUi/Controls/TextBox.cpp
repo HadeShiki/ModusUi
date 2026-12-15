@@ -119,9 +119,9 @@ std::size_t TextBox::ByteIndexForX(const rendering::text::TextLayout& layout,
 
 void TextBox::OnPaint(Painter& painter) {
     const Theme& theme = painter.Theme();
-    PaintBackground(painter, *this, theme.Surface);
-    PaintBorderOnly(painter, *this, HasFocus() ? theme.FocusRing : theme.Border,
-                    HasFocus() ? 2.0f : theme.BorderWidth);
+    PaintBackground(painter, *this, theme.Colors.Surface);
+    PaintBorderOnly(painter, *this, HasFocus() ? theme.Colors.Focus : theme.Colors.Border,
+                    HasFocus() ? 2.0f : theme.Borders.Width);
     PaintFocusRing(painter, *this);
 
     const Rect bounds = ContentBounds();
@@ -130,9 +130,9 @@ void TextBox::OnPaint(Painter& painter) {
     }
     const float fontSize = FontSizeOf(painter, *this);
     const std::string& display = TextValue.empty() && !HasFocus() ? PlaceholderValue : TextValue;
-    const Color textColor = TextValue.empty() && !HasFocus() ? theme.TextMuted
+    const Color textColor = TextValue.empty() && !HasFocus() ? theme.Colors.TextSecondary
                                 : (GetStyle().TextColor.has_value() ? *GetStyle().TextColor
-                                                                    : theme.Text);
+                                                                    : theme.Colors.TextPrimary);
     auto layout = painter.LayoutText(display, painter.Text().DefaultFont(), fontSize, 0.0f,
                                      rendering::text::TextAlignment::Left, false);
     // Convert layout-space (scaled px) carets scrolling into logical space.
@@ -172,7 +172,7 @@ void TextBox::OnPaint(Painter& painter) {
             }();
             painter.FillRect({bounds.X + selStart - ScrollX, bounds.Y + 2.0f,
                               std::max(1.0f, selEnd - selStart), bounds.H - 4.0f},
-                             WithAlpha(theme.Accent, 0.35f));
+                             WithAlpha(theme.Colors.Primary, 0.35f));
         }
     }
 
@@ -194,7 +194,7 @@ void TextBox::OnPaint(Painter& painter) {
             const float caretX = bounds.X + caretLogical - ScrollX;
             const float caretH = fontSize * 1.15f;
             painter.FillRect({caretX, bounds.Y + (bounds.H - caretH) * 0.5f, 1.5f, caretH},
-                             theme.Text);
+                             theme.Colors.TextPrimary);
         }
     }
 }
@@ -405,7 +405,7 @@ Size TextBox::MeasureContent(float maxWidth, bool constrained) {
         width = std::min(width, maxWidth);
     }
     const float minHeight =
-        env.ThemePtr != nullptr ? env.ThemePtr->ControlHeight : fontSize * 1.25f;
+        env.ThemePtr != nullptr ? env.ThemePtr->Components.Button.HeightMedium : fontSize * 1.25f;
     return {width, std::max(fontSize * 1.25f + padding.Vertical(), minHeight)};
 }
 
