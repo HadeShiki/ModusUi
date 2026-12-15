@@ -162,6 +162,114 @@ int main(int argc, char** argv) {
         navButtons[static_cast<std::size_t>(i)]->OnClick([showPage, i]() { showPage(i); });
     }
 
+    {
+        Panel& general = *pages[0];
+        auto& profile = MakeSection(general, "Profile", spacing);
+        auto& status = MakeLabel(profile, "Not saved yet", TypographyRole::Body);
+        auto& nameBox = profile.Add<TextBox>();
+        nameBox.SetPlaceholder("Display name");
+        nameBox.OnTextChanged([&status](const std::string& text) {
+            status.SetText("Name: " + (text.empty() ? std::string("(empty)") : text));
+        });
+
+        auto& language = MakeSection(general, "Language", spacing);
+        auto& langCombo = language.Add<ComboBox>();
+        langCombo.SetItems({"English", "Deutsch", "Français", "日本語"});
+        langCombo.OnSelected([&status](int, const std::string& selected) {
+            status.SetText("Language: " + selected);
+        });
+        langCombo.SetSelectedIndex(0);
+
+        auto& preferences = MakeSection(general, "Preferences", spacing);
+        ObservableValue<bool> smoothing{true};
+        auto& smoothingCheck = preferences.Add<CheckBox>("Enable smoothing");
+        smoothingCheck.BindChecked(smoothing);
+        ObservableValue<bool> hints{false};
+        auto& hintsCheck = preferences.Add<CheckBox>("Show hints");
+        hintsCheck.BindChecked(hints);
+
+        auto& volume = MakeSection(general, "Volume", spacing);
+        ObservableValue<double> volumeSource{40.0};
+        auto& volumeSlider = volume.Add<Slider>();
+        volumeSlider.SetRange(0.0, 100.0);
+        volumeSlider.BindValue(volumeSource);
+        auto& volumeLabel = MakeLabel(volume, "40", TypographyRole::Body);
+        volumeSource.Subscribe([&volumeLabel](const double& value) {
+            volumeLabel.SetText(std::to_string(static_cast<int>(value)));
+        });
+
+        auto& saveRow = MakeRow(general, spacing.Medium);
+        auto& saveButton = saveRow.Add<Button>("Save");
+        saveButton.OnClick([&status, &nameBox, &langCombo]() {
+            status.SetText("Saved: " + nameBox.Text() + " (" + langCombo.SelectedText() + ")");
+        });
+        MakeLabel(saveRow, "Stored locally in this demo", TypographyRole::Caption);
+    }
+
+    {
+        Panel& appearance = *pages[1];
+        auto& themeSection = MakeSection(appearance, "Theme", spacing);
+        auto& themeCombo = themeSection.Add<ComboBox>();
+        themeCombo.SetItems({"Dark", "Light", "Minimal"});
+        themeComboPtr = &themeCombo;
+        themeCombo.OnSelected([&context, &themeIndex, &densityIndex](int index,
+                                                                      const std::string&) {
+            themeIndex = index;
+            context.SetTheme(BuildTheme(themeIndex, densityIndex));
+        });
+        themeCombo.SetSelectedIndex(themeIndex);
+
+        auto& densityCombo = themeSection.Add<ComboBox>();
+        densityCombo.SetItems({"Compact", "Comfortable", "Spacious"});
+        densityCombo.OnSelected([&context, &themeIndex, &densityIndex](int index,
+                                                                        const std::string&) {
+            densityIndex = index;
+            context.SetTheme(BuildTheme(themeIndex, densityIndex));
+        });
+        densityCombo.SetSelectedIndex(densityIndex);
+
+        auto& variants = MakeSection(appearance, "Button variants", spacing);
+        auto& variantRow = MakeRow(variants, spacing.Medium);
+        variantRow.Add<Button>("Primary");
+        auto& secondaryButton = variantRow.Add<Button>("Secondary");
+        secondaryButton.SetVariant(ButtonVariant::Secondary);
+        auto& ghostButton = variantRow.Add<Button>("Ghost");
+        ghostButton.SetVariant(ButtonVariant::Ghost);
+        auto& outlineButton = variantRow.Add<Button>("Outline");
+        outlineButton.SetVariant(ButtonVariant::Outline);
+        auto& dangerButton = variantRow.Add<Button>("Danger");
+        dangerButton.SetVariant(ButtonVariant::Danger);
+        auto& disabledButton = variantRow.Add<Button>("Disabled");
+        disabledButton.SetEnabled(false);
+
+        auto& sizes = MakeSection(appearance, "Component sizes", spacing);
+        auto& sizeRow = MakeRow(sizes, spacing.Medium);
+        auto& smallButton = sizeRow.Add<Button>("Small");
+        smallButton.SetSize(ComponentSize::Small);
+        sizeRow.Add<Button>("Medium");
+        auto& largeButton = sizeRow.Add<Button>("Large");
+        largeButton.SetSize(ComponentSize::Large);
+        auto& smallBox = sizes.Add<TextBox>();
+        smallBox.SetSize(ComponentSize::Small);
+        smallBox.SetPlaceholder("Small text field");
+        auto& largeBox = sizes.Add<TextBox>();
+        largeBox.SetSize(ComponentSize::Large);
+        largeBox.SetPlaceholder("Large text field");
+
+        auto& typeSection = MakeSection(appearance, "Typography", spacing);
+        MakeLabel(typeSection, "Display", TypographyRole::Display);
+        MakeLabel(typeSection, "Heading", TypographyRole::Heading);
+        MakeLabel(typeSection, "Subheading", TypographyRole::Subheading);
+        MakeLabel(typeSection, "Body text wraps at the width of this panel "
+                               "and uses the comfortable line height.",
+                  TypographyRole::Body);
+        MakeLabel(typeSection, "Body small", TypographyRole::BodySmall);
+        MakeLabel(typeSection, "Label", TypographyRole::Label);
+        MakeLabel(typeSection, "Caption", TypographyRole::Caption);
+        MakeLabel(typeSection, "Button role", TypographyRole::Button);
+        MakeLabel(typeSection, "OVERLINE", TypographyRole::Overline);
+    }
+
     auto overlayOwner = std::make_unique<debug::DebugOverlay>();
     overlayPtr = overlayOwner.get();
     overlayPtr->MutableStyle().Width = Length::Px(360.0f);
