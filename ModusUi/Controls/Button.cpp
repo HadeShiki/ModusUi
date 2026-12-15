@@ -7,17 +7,17 @@
 namespace modusui::controls {
 
 Color Button::BackgroundFor(const Theme& theme) const {
-    Color base = VariantValue == ButtonVariant::Primary    ? theme.Accent
-                 : VariantValue == ButtonVariant::Secondary ? theme.SurfaceAlt
+    Color base = VariantValue == ButtonVariant::Primary    ? theme.Colors.Primary
+                 : VariantValue == ButtonVariant::Secondary ? theme.Colors.SurfaceVariant
                                                             : Color::Transparent();
     if (!IsEnabled()) {
-        return WithAlpha(theme.SurfaceAlt, 0.55f);
+        return WithAlpha(theme.Colors.SurfaceVariant, 0.55f);
     }
     if (IsPressed()) {
         return Darken(base, 0.18f);
     }
     if (IsHovered() || HasFocus()) {
-        return VariantValue == ButtonVariant::Ghost ? theme.SurfaceAlt : Darken(base, -0.08f);
+        return VariantValue == ButtonVariant::Ghost ? theme.Colors.SurfaceVariant : Darken(base, -0.08f);
     }
     return base;
 }
@@ -28,10 +28,10 @@ Color Button::TextColorFor(Painter& painter) const {
         return *style.TextColor;
     }
     if (!IsEnabled()) {
-        return painter.Theme().TextMuted;
+        return painter.Theme().Colors.TextSecondary;
     }
-    return VariantValue == ButtonVariant::Primary ? painter.Theme().AccentText
-                                                  : painter.Theme().Text;
+    return VariantValue == ButtonVariant::Primary ? painter.Theme().Colors.OnPrimary
+                                                  : painter.Theme().Colors.TextPrimary;
 }
 
 void Button::OnPaint(Painter& painter) {
@@ -40,7 +40,7 @@ void Button::OnPaint(Painter& painter) {
     if (background.A > 0.0f) {
         PaintBackground(painter, *this, background);
     } else {
-        PaintBorderOnly(painter, *this, theme.Border, theme.BorderWidth);
+        PaintBorderOnly(painter, *this, theme.Colors.Border, theme.Borders.Width);
     }
     PaintFocusRing(painter, *this);
 
@@ -103,7 +103,7 @@ Size Button::MeasureContent(float maxWidth, bool constrained) {
         width = std::min(width, maxWidth);
     }
     const float minHeight =
-        env.ThemePtr != nullptr ? env.ThemePtr->ControlHeight : fontSize * 1.25f;
+        env.ThemePtr != nullptr ? env.ThemePtr->Components.Button.HeightMedium : fontSize * 1.25f;
     return {width, std::max(textHeight + padding.Vertical(), minHeight)};
 }
 
