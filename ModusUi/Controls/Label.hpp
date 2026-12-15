@@ -22,6 +22,12 @@ public:
         WrapValue = wrap;
         MarkDirty(DirtyText | DirtyLayout | DirtyPaint);
     }
+    void SetTypographyRole(TypographyRole role) {
+        RoleValue = role;
+        MarkDirty(DirtyText | DirtyLayout | DirtyPaint);
+        Yoga().MarkDirty();
+    }
+    TypographyRole TypographyRoleValue() const { return RoleValue; }
 
     void OnPaint(Painter& painter) override;
     Size MeasureContent(float maxWidth, bool constrained) override;
@@ -32,6 +38,7 @@ private:
     std::string TextValue;
     rendering::text::TextAlignment AlignmentValue = rendering::text::TextAlignment::Left;
     bool WrapValue = true;
+    TypographyRole RoleValue = TypographyRole::Body;
 };
 
 } // namespace modusui::controls
