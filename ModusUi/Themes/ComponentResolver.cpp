@@ -224,11 +224,13 @@ ResolvedStyle ResolveSlider(const Theme& theme, const VisualStateSet& states, bo
     resolved.Background = theme.Colors.SurfaceVariant;
     resolved.Foreground = theme.Colors.Surface;
     resolved.BorderColor = theme.Colors.Primary;
-    resolved.BorderWidth = theme.Borders.StrongWidth;
+    resolved.BorderWidth = theme.Components.Slider.ThumbStroke;
     resolved.CornerRadius = theme.Radius.Full;
     resolved.Text = ResolveTextStyle(theme, TypographyRole::Body, style);
     resolved.TrackHeight = theme.Components.Slider.TrackHeight;
     resolved.ThumbRadius = theme.Components.Slider.ThumbRadius;
+    resolved.MinHeight = theme.Components.Slider.ThumbRadius * 2.0f + 4.0f;
+    resolved.Height = resolved.MinHeight;
     resolved.Accent = theme.Colors.Primary;
     resolved.Fill = theme.Colors.Primary;
     if (states.Disabled) {

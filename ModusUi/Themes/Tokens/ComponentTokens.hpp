@@ -84,6 +84,7 @@ struct RadioTokens {
 struct SliderTokens {
     float TrackHeight = 4.0f;
     float ThumbRadius = 7.0f;
+    float ThumbStroke = 2.0f;
     float TrackHitHeight = 16.0f;
 
     bool operator==(const SliderTokens&) const = default;
