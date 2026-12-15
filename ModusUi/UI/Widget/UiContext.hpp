@@ -12,6 +12,7 @@
 #include "../../Themes/Theme.hpp"
 #include "../Animation/Animation.hpp"
 #include "../Event/FocusManager.hpp"
+#include "../Layout/AutoSize.hpp"
 #include "Widget.hpp"
 
 #include <functional>
@@ -64,6 +65,12 @@ public:
 
     float ContentScale() const { return ContentScaleValue; }
     Size LogicalSize() const { return LastLogicalSize; }
+    Size LayoutSize() const { return LastLayoutSize; }
+    float AutoScale() const { return AutoSizeStateValue.Scale; }
+    ui::SizeClass SizeClass() const { return AutoSizeStateValue.Class; }
+    const ui::AutoSizeSettings& GetAutoSizeSettings() const { return AutoSizeSettingsValue; }
+    void SetAutoSizeSettings(const ui::AutoSizeSettings& settings);
+    std::function<void(ui::SizeClass)> OnSizeClassChanged;
     double TimeSeconds() const { return TimeValue; }
 
     std::function<void(const std::vector<std::string>&)> OnDropFiles;
@@ -81,6 +88,10 @@ private:
     void DispatchEvent(const Event& event);
     void ProcessPendingPopupClose();
     bool IsInPopupTree(ui::Widget* widget);
+    float EffectiveScale() const { return ContentScaleValue * AutoSizeStateValue.Scale; }
+    Size LayoutViewportSize() const;
+    void UpdateAutoSize();
+    void InvalidateThemeTree();
 
     Theme ThemeValue;
     TypeRegistry RegistryValue;
@@ -101,7 +112,12 @@ private:
 
     std::vector<std::unique_ptr<ui::Animation>> Animations;
     Size LastLogicalSize{0.0f, 0.0f};
+    Size LastLayoutSize{0.0f, 0.0f};
     float ContentScaleValue = 1.0f;
+    ui::AutoSizeSettings AutoSizeSettingsValue;
+    ui::AutoSizeState AutoSizeStateValue;
+    bool AutoSizeInitialized = false;
+    bool ThemeUserSet = false;
     double TimeValue = 0.0;
     ui::Widget* HoveredWidget = nullptr;
     ui::Widget* PressedWidget = nullptr;

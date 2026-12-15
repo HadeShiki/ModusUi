@@ -26,9 +26,12 @@ void WalkWidgets(Widget* widget, const std::function<void(Widget&)>& fn) {
 
 } // namespace
 
-UiContext::UiContext() : UiContext(Theme::Dark()) {}
+UiContext::UiContext() : UiContext(Theme::Dark()) {
+    ThemeUserSet = false;
+}
 
 UiContext::UiContext(Theme theme) : ThemeValue(std::move(theme)) {
+    ThemeUserSet = true;
     TextSystemValue.LoadDefaultFont();
     const rendering::text::FontId defaultFont = TextSystemValue.DefaultFont();
     if (defaultFont.Valid()) {
@@ -65,13 +68,62 @@ UiContext::UiContext(Theme theme) : ThemeValue(std::move(theme)) {
     InternalRootWidget->AddChildWidget(std::move(overlay));
 }
 
-void UiContext::SetTheme(Theme theme) {
-    ThemeValue = std::move(theme);
+void UiContext::InvalidateThemeTree() {
     WalkWidgets(InternalRootWidget, [](Widget& widget) {
         widget.MarkDirty(DirtyAll);
         widget.Yoga().MarkDirty();
     });
     RequestRepaint();
+}
+
+void UiContext::SetTheme(Theme theme) {
+    ThemeValue = std::move(theme);
+    ThemeUserSet = true;
+    InvalidateThemeTree();
+}
+
+void UiContext::SetAutoSizeSettings(const ui::AutoSizeSettings& settings) {
+    AutoSizeSettingsValue = settings;
+    UpdateAutoSize();
+    if (InternalRootWidget != nullptr) {
+        InternalRootWidget->MarkDirty(DirtyLayout | DirtyPaint);
+    }
+}
+
+Size UiContext::LayoutViewportSize() const {
+    if (LastLogicalSize.W <= 0.0f || LastLogicalSize.H <= 0.0f || AutoSizeStateValue.Scale <= 0.0f) {
+        return {0.0f, 0.0f};
+    }
+    return {LastLogicalSize.W / AutoSizeStateValue.Scale,
+            LastLogicalSize.H / AutoSizeStateValue.Scale};
+}
+
+void UiContext::UpdateAutoSize() {
+    const ui::AutoSizeState next = ui::ComputeAutoSize(LastLogicalSize, AutoSizeSettingsValue);
+    const bool scaleChanged = std::abs(next.Scale - AutoSizeStateValue.Scale) > 0.001f;
+    bool classChanged = next.Class != AutoSizeStateValue.Class;
+    if (!AutoSizeInitialized && LastLogicalSize.W > 0.0f) {
+        AutoSizeInitialized = true;
+        classChanged = true;
+    }
+    AutoSizeStateValue = next;
+    if (scaleChanged) {
+        if (HoveredWidget != nullptr) {
+            HoveredWidget->SetHovered(false);
+            HoveredWidget = nullptr;
+        }
+        PressedWidget = nullptr;
+        CaptureWidget = nullptr;
+    }
+    if (classChanged) {
+        if (AutoSizeSettingsValue.Enabled && AutoSizeSettingsValue.AutoDensity && !ThemeUserSet) {
+            ThemeValue = Theme::Create(ThemeValue.Kind, ui::DensityForSizeClass(next.Class));
+            InvalidateThemeTree();
+        }
+        if (OnSizeClassChanged) {
+            OnSizeClassChanged(next.Class);
+        }
+    }
 }
 
 void UiContext::RegisterBuiltinTypes() {
@@ -239,7 +291,7 @@ void UiContext::SyncYogaRecursive(Widget* widget) {
     Widget::MeasureEnv env;
     env.Text = &TextSystemValue;
     env.ThemePtr = &ThemeValue;
-    env.Scale = ContentScaleValue;
+    env.Scale = EffectiveScale();
     env.Font = TextSystemValue.DefaultFont();
     widget->SetMeasureEnv(env);
     widget->SyncToYoga();
@@ -284,18 +336,23 @@ void UiContext::LayoutIfNeeded(Size logicalSize) {
     if (InternalRootWidget == nullptr) {
         return;
     }
-    const bool sizeChanged = logicalSize.W > 0.0f &&
-                             (logicalSize.W != LastLogicalSize.W ||
-                              logicalSize.H != LastLogicalSize.H);
     if (logicalSize.W > 0.0f && logicalSize.H > 0.0f) {
         LastLogicalSize = logicalSize;
+    }
+    UpdateAutoSize();
+    const Size layoutSize = LayoutViewportSize();
+    const bool sizeChanged = layoutSize.W > 0.0f &&
+                             (layoutSize.W != LastLayoutSize.W ||
+                              layoutSize.H != LastLayoutSize.H);
+    if (layoutSize.W > 0.0f && layoutSize.H > 0.0f) {
+        LastLayoutSize = layoutSize;
     }
     if (!NeedsLayout() && !sizeChanged) {
         return;
     }
     SyncYogaRecursive(InternalRootWidget);
-    if (LastLogicalSize.W > 0.0f && LastLogicalSize.H > 0.0f) {
-        InternalRootWidget->Yoga().Calculate(LastLogicalSize.W, LastLogicalSize.H);
+    if (LastLayoutSize.W > 0.0f && LastLayoutSize.H > 0.0f) {
+        InternalRootWidget->Yoga().Calculate(LastLayoutSize.W, LastLayoutSize.H);
     }
     PullLayoutRecursive(InternalRootWidget, {0.0f, 0.0f});
     WalkWidgets(InternalRootWidget, [](Widget& widget) { widget.OnAfterLayout(); });
@@ -389,6 +446,7 @@ void UiContext::DispatchEvent(const Event& event) {
             ContentScaleValue = renderScale;
         }
         InternalRootWidget->MarkDirty(DirtyLayout | DirtyPaint);
+        UpdateAutoSize();
         return;
     }
     if (const auto* drop = std::get_if<DropFilesEvent>(&event)) {
@@ -397,9 +455,25 @@ void UiContext::DispatchEvent(const Event& event) {
         }
         return;
     }
-    if (const auto* pos = std::get_if<MousePositionEvent>(&event)) {
+    Event mapped = event;
+    const float autoScale = AutoSizeStateValue.Scale;
+    if (AutoSizeSettingsValue.Enabled && autoScale > 0.0f &&
+        std::abs(autoScale - 1.0f) > 0.0001f) {
+        const auto divide = [autoScale](Point& point) {
+            point.X /= autoScale;
+            point.Y /= autoScale;
+        };
+        if (auto* pointer = std::get_if<MousePositionEvent>(&mapped)) {
+            divide(pointer->Position);
+        } else if (auto* pointer = std::get_if<MouseButtonEvent>(&mapped)) {
+            divide(pointer->Position);
+        } else if (auto* pointer = std::get_if<MouseWheelEvent>(&mapped)) {
+            divide(pointer->Position);
+        }
+    }
+    if (const auto* pos = std::get_if<MousePositionEvent>(&mapped)) {
         if (CaptureWidget != nullptr) {
-            DeliverToChain(CaptureWidget, event);
+            DeliverToChain(CaptureWidget, mapped);
             return;
         }
         std::vector<Widget*> path;
@@ -417,11 +491,11 @@ void UiContext::DispatchEvent(const Event& event) {
             }
         }
         if (target != nullptr) {
-            DeliverToTarget(path, event);
+            DeliverToTarget(path, mapped);
         }
         return;
     }
-    if (const auto* button = std::get_if<MouseButtonEvent>(&event)) {
+    if (const auto* button = std::get_if<MouseButtonEvent>(&mapped)) {
         if (button->Down) {
             std::vector<Widget*> path;
             Widget* target = nullptr;
@@ -453,16 +527,16 @@ void UiContext::DispatchEvent(const Event& event) {
                 }
             }
             if (target != nullptr) {
-                DeliverToTarget(path, event);
+                DeliverToTarget(path, mapped);
             }
             return;
         }
         Widget* target = CaptureWidget != nullptr ? CaptureWidget : PressedWidget;
-        const bool deliveredToCapture = target != nullptr && DeliverToChain(target, event);
+        const bool deliveredToCapture = target != nullptr && DeliverToChain(target, mapped);
         if (!deliveredToCapture) {
             std::vector<Widget*> path;
             if (SearchHit(InternalRootWidget, button->Position, path) && !path.empty()) {
-                DeliverToTarget(path, event);
+                DeliverToTarget(path, mapped);
             }
         }
         if (PressedWidget != nullptr) {
@@ -472,10 +546,10 @@ void UiContext::DispatchEvent(const Event& event) {
         CaptureWidget = nullptr;
         return;
     }
-    if (const auto* wheel = std::get_if<MouseWheelEvent>(&event)) {
+    if (const auto* wheel = std::get_if<MouseWheelEvent>(&mapped)) {
         std::vector<Widget*> path;
         if (SearchHit(InternalRootWidget, wheel->Position, path) && !path.empty()) {
-            DeliverToTarget(path, event);
+            DeliverToTarget(path, mapped);
         }
         return;
     }
@@ -545,9 +619,9 @@ void UiContext::Render(rendering::rhi::RhiDevice& device, rendering::rhi::RhiSwa
         return;
     }
     TextSystemValue.SyncToDevice(device);
-    CompositorValue.BeginFrame(ContentScaleValue);
-    CompositorValue.PushScissor({0.0f, 0.0f, LastLogicalSize.W, LastLogicalSize.H});
-    ui::Painter painter(CompositorValue, TextSystemValue, ThemeValue, ContentScaleValue, timeSeconds);
+    CompositorValue.BeginFrame(EffectiveScale());
+    CompositorValue.PushScissor({0.0f, 0.0f, LastLayoutSize.W, LastLayoutSize.H});
+    ui::Painter painter(CompositorValue, TextSystemValue, ThemeValue, EffectiveScale(), timeSeconds);
     InternalRootWidget->PaintTree(painter);
     CompositorValue.PopScissor();
     const bool flushed = CompositorValue.Flush(device, swapchain);
