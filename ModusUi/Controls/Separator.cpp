@@ -7,7 +7,7 @@ void Separator::OnPaint(Painter& painter) {
     if (bounds.IsEmpty()) {
         return;
     }
-    const Color color = painter.Theme().Border;
+    const Color color = painter.Theme().Colors.Border;
     if (bounds.W >= bounds.H || bounds.H <= 2.0f) {
         const float y = bounds.Y + bounds.H * 0.5f;
         painter.DrawLine({bounds.X, y}, {bounds.Right(), y}, 1.0f, color);
