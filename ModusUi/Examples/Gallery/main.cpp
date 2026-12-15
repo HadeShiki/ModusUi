@@ -270,6 +270,94 @@ int main(int argc, char** argv) {
         MakeLabel(typeSection, "OVERLINE", TypographyRole::Overline);
     }
 
+    {
+        Panel& components = *pages[2];
+        auto& buttons = MakeSection(components, "Buttons", spacing);
+        auto& buttonRow = MakeRow(buttons, spacing.Medium);
+        auto& primaryButton = buttonRow.Add<Button>("Primary");
+        auto& secondaryButton = buttonRow.Add<Button>("Secondary");
+        secondaryButton.SetVariant(ButtonVariant::Secondary);
+        auto& ghostButton = buttonRow.Add<Button>("Ghost");
+        ghostButton.SetVariant(ButtonVariant::Ghost);
+        auto& outlineButton = buttonRow.Add<Button>("Outline");
+        outlineButton.SetVariant(ButtonVariant::Outline);
+        auto& dangerButton = buttonRow.Add<Button>("Danger");
+        dangerButton.SetVariant(ButtonVariant::Danger);
+        auto& clicksLabel = MakeLabel(buttonRow, "clicks: 0", TypographyRole::Body);
+        int clicks = 0;
+        primaryButton.OnClick([&clicksLabel, &clicks]() {
+            clicksLabel.SetText("clicks: " + std::to_string(++clicks));
+        });
+
+        auto& selection = MakeSection(components, "Checks and radios", spacing);
+        ObservableValue<bool> notifications{true};
+        auto& notificationsCheck = selection.Add<CheckBox>("Enable notifications");
+        notificationsCheck.BindChecked(notifications);
+        auto& radioRow = MakeRow(selection, spacing.XLarge);
+        auto& radioFast = radioRow.Add<RadioButton>("Fast");
+        radioFast.SetGroupName("quality");
+        radioFast.SetChecked(true);
+        auto& radioPretty = radioRow.Add<RadioButton>("Pretty");
+        radioPretty.SetGroupName("quality");
+
+        auto& sliderSection = MakeSection(components, "Slider and progress", spacing);
+        ObservableValue<double> sliderSource{35.0};
+        auto& slider = sliderSection.Add<Slider>();
+        slider.SetRange(0.0, 100.0);
+        slider.BindValue(sliderSource);
+        auto& progress = sliderSection.Add<ProgressBar>();
+        progress.MutableStyle().Height = Length::Px(14.0f);
+        auto& sliderLabel = MakeLabel(sliderSection, "35", TypographyRole::Body);
+        slider.OnChanged([&progress, &sliderLabel](double value) {
+            progress.SetValue(value / 100.0);
+            sliderLabel.SetText(std::to_string(static_cast<int>(value)));
+        });
+        progress.SetValue(0.35);
+
+        auto& textSection = MakeSection(components, "Text input", spacing);
+        auto& textBox = textSection.Add<TextBox>();
+        textBox.SetPlaceholder("Type here (Ctrl+A/C/V works)");
+        auto& textArea = textSection.Add<TextArea>();
+        textArea.SetText("Multiline text.\nWrap works and cursor keys work.\nThird line.");
+        textArea.MutableStyle().Height = Length::Px(84.0f);
+
+        auto& comboSection = MakeSection(components, "ComboBox", spacing);
+        auto& combo = comboSection.Add<ComboBox>();
+        combo.SetItems({"Alpha", "Beta", "Gamma", "Delta"});
+        combo.SetSelectedIndex(1);
+
+        auto& tabsSection = MakeSection(components, "Tabs", spacing);
+        auto& tabs = tabsSection.Add<Tabs>();
+        tabs.MutableStyle().Height = Length::Px(110.0f);
+        auto firstTab = std::make_unique<Panel>();
+        firstTab->Add<Label>("First tab content.");
+        auto secondTab = std::make_unique<Panel>();
+        secondTab->Add<Label>("Second tab content.");
+        tabs.AddTab("One", std::move(firstTab));
+        tabs.AddTab("Two", std::move(secondTab));
+
+        auto& listSection =
+            MakeSection(components, "VirtualListView — 1000 rows, only visible ones exist", spacing);
+        auto& virtualList = listSection.Add<VirtualListView>();
+        virtualList.SetItemCount(1000);
+        virtualList.SetRowHeight(28.0f);
+        virtualList.MutableStyle().Height = Length::Px(150.0f);
+        virtualList.SetRowFactory([]() -> std::unique_ptr<Widget> {
+            auto rowPanel = std::make_unique<Panel>();
+            rowPanel->MutableStyle().Padding = {10.0f, 4.0f, 10.0f, 4.0f};
+            rowPanel->Add<Label>("");
+            return rowPanel;
+        });
+        virtualList.SetRowBinder([](Widget& rowWidget, int index) {
+            auto* rowPanel = dynamic_cast<Panel*>(&rowWidget);
+            if (rowPanel != nullptr && !rowPanel->ChildWidgets().empty()) {
+                if (auto* label = dynamic_cast<Label*>(rowPanel->ChildWidgets().front())) {
+                    label->SetText("Row " + std::to_string(index));
+                }
+            }
+        });
+    }
+
     auto overlayOwner = std::make_unique<debug::DebugOverlay>();
     overlayPtr = overlayOwner.get();
     overlayPtr->MutableStyle().Width = Length::Px(360.0f);
