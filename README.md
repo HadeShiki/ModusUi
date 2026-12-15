@@ -6,7 +6,8 @@ relaid out or repainted. No markup, no scripts — just `.hpp` / `.cpp`.
 
 Inside: GLFW for windows and input, Vulkan on Windows/Linux, Metal on
 macOS (both behind our own little RHI), Yoga doing Flexbox layout,
-FreeType for text, stb_image for pictures.
+FreeType + HarfBuzz for text (shaping, font fallbacks, bidi), stb_image
+for pictures.
 
 ## Build
 

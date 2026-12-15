@@ -10,7 +10,7 @@ Short version of how the pieces fit. Read this before touching code.
         |                                      |
         +---------- UI core: Widget tree, Style, events, focus, binding
         |
-    Layout (Yoga)      Text (FreeType)      Compositor (batches draws)
+    Layout (Yoga)      Text (FreeType + HarfBuzz)      Compositor (batches draws)
         |                    |                     |
         +---- Core: Memory, Object, Event, Reflection
         |
@@ -47,14 +47,26 @@ frame (scratch, reset each frame), arena (per-window tree/layout data),
 pool (fixed-size widget/event objects), resource (ref-counted textures,
 fonts, text-layout cache), and the GPU manager, which retires GPU
 handles only after submitted frames are done with them. Yoga, FreeType
-and NanoVG keep their own internal allocations; ours cover what we own.
+and HarfBuzz keep their own internal allocations; ours cover what we own.
 
 ## Text
 
-FreeType rasterizes glyphs into atlas pages. Layout results (lines,
-positions, metrics) are cached by (face, size, text, width, alignment)
-and reused by both painting and Yoga measure callbacks. NanoVG's own
-text path is not used.
+FreeType rasterizes glyphs into atlas pages. HarfBuzz shapes runs
+(kerning, ligatures, combining marks) against per-face font functions
+backed by FreeType, HarfBuzz does not bring a second FreeType copy.
+Codepoints the requested face lacks fall back through a chain of system
+fonts loaded at startup (distinct Regular/Medium/Bold faces when the
+platform provides them). Layout results (lines, positions, metrics) are
+cached by (face, size, text, width, alignment, letter spacing) and
+reused by both painting and Yoga measure callbacks.
+
+Mixed-direction text follows UAX #9: `Rendering/Text/Bidi` computes
+embedding levels (bidi-class and mirror tables generated from the UCD,
+oracle-checked against FriBidi), codepoints are shaped in runs split by
+face and level parity, and lines are reordered to visual order (L2)
+with bracket mirroring at odd levels. Bracket-pair processing (N0) is
+the one piece skipped. UTF-8 decoding is hardened: overlong forms,
+surrogates and out-of-range sequences decode to U+FFFD.
 
 ## Rendering now, NanoVG later
 
