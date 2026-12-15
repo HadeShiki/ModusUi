@@ -135,3 +135,76 @@ TEST_CASE("Default font loads a fallback chain and weight variants") {
         REQUIRE(hasGlyph);
     }
 }
+
+TEST_CASE("Shaped advances give sane relative widths") {
+    TextSystem text;
+    if (!text.IsInitialized()) {
+        WARN("FreeType failed to initialize; skipping shaping width test");
+        return;
+    }
+    FontId font = text.LoadDefaultFont();
+    if (!font.Valid()) {
+        WARN("No default font found on this system; skipping shaping width test");
+        return;
+    }
+    const float wWidth = text.Measure("W", font, 20.0f).W;
+    const float iWidth = text.Measure("i", font, 20.0f).W;
+    REQUIRE(wWidth > 0.0f);
+    REQUIRE(iWidth > 0.0f);
+    REQUIRE(wWidth > iWidth * 1.5f);
+    REQUIRE(text.Measure("Hello", font, 20.0f).W > text.Measure("He", font, 20.0f).W);
+    const float doubleW = text.Measure("WW", font, 20.0f).W;
+    REQUIRE(std::abs(doubleW - 2.0f * wWidth) < 1.0f);
+}
+
+TEST_CASE("Hebrew paragraph lays out in visual order") {
+    TextSystem text;
+    if (!text.IsInitialized()) {
+        WARN("FreeType failed to initialize; skipping bidi layout test");
+        return;
+    }
+    FontId font = text.LoadDefaultFont();
+    if (!font.Valid()) {
+        WARN("No default font found on this system; skipping bidi layout test");
+        return;
+    }
+    LayoutParams params;
+    params.Font = font;
+    params.Size = 20.0f;
+    params.Wrap = false;
+    const std::string hebrew = "\xD7\xA9\xD7\x9C\xD7\x95\xD7\x9D";
+    auto layout = text.Layout(hebrew, params);
+    REQUIRE_FALSE(layout->Lines.empty());
+    const auto& glyphs = layout->Lines[0].Glyphs;
+    REQUIRE(glyphs.size() >= 2);
+    for (std::size_t i = 1; i < glyphs.size(); ++i) {
+        REQUIRE(glyphs[i].StartByte < glyphs[i - 1].StartByte);
+    }
+    REQUIRE(glyphs.front().StartByte == hebrew.size() - 2);
+    REQUIRE(glyphs.back().StartByte == 0);
+}
+
+TEST_CASE("Combining mark attaches to its base cluster") {
+    TextSystem text;
+    if (!text.IsInitialized()) {
+        WARN("FreeType failed to initialize; skipping combining mark test");
+        return;
+    }
+    FontId font = text.LoadDefaultFont();
+    if (!font.Valid()) {
+        WARN("No default font found on this system; skipping combining mark test");
+        return;
+    }
+    LayoutParams params;
+    params.Font = font;
+    params.Size = 20.0f;
+    params.Wrap = false;
+    const std::string composed = "a\xCC\x81x";
+    auto layout = text.Layout(composed, params);
+    REQUIRE_FALSE(layout->Lines.empty());
+    const auto& glyphs = layout->Lines[0].Glyphs;
+    REQUIRE_FALSE(glyphs.empty());
+    REQUIRE(glyphs[0].StartByte == 0);
+    REQUIRE(glyphs.back().StartByte == 3);
+    REQUIRE(layout->Width > 0.0f);
+}
