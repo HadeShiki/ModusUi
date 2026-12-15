@@ -28,6 +28,7 @@ public:
     UiContext& operator=(const UiContext&) = delete;
 
     Theme& MutableTheme() { return ThemeValue; }
+    void SetTheme(Theme theme);
     const Theme& GetTheme() const { return ThemeValue; }
     rendering::text::TextSystem& Text() { return TextSystemValue; }
     rendering::text::FontId DefaultFont() { return TextSystemValue.DefaultFont(); }
