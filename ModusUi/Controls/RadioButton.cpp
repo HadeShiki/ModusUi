@@ -37,12 +37,12 @@ void RadioButton::OnPaint(Painter& painter) {
     const float diameter = 18.0f;
     const Point center{bounds.X + 2.0f + diameter * 0.5f,
                        bounds.Y + bounds.H * 0.5f};
-    painter.FillCircle(center, diameter * 0.5f, theme.Surface);
+    painter.FillCircle(center, diameter * 0.5f, theme.Colors.Surface);
     painter.StrokeRoundedRect({center.X - diameter * 0.5f, center.Y - diameter * 0.5f, diameter,
                                diameter},
-                              diameter * 0.5f, 1.0f, Checked ? theme.Accent : theme.BorderStrong);
+                              diameter * 0.5f, 1.0f, Checked ? theme.Colors.Primary : theme.Colors.BorderStrong);
     if (Checked) {
-        painter.FillCircle(center, diameter * 0.28f, theme.Accent);
+        painter.FillCircle(center, diameter * 0.28f, theme.Colors.Primary);
     }
     PaintFocusRing(painter, *this);
     if (!TextValue.empty()) {
@@ -52,7 +52,7 @@ void RadioButton::OnPaint(Painter& painter) {
         const float offsetY =
             std::max(0.0f, (bounds.H - layout->Height / painter.Scale()) * 0.5f);
         painter.DrawTextLayout(*layout, {bounds.X + diameter + 10.0f, bounds.Y + offsetY},
-                               theme.Text);
+                               theme.Colors.TextPrimary);
     }
 }
 
