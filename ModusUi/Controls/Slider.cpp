@@ -6,16 +6,25 @@
 
 namespace modusui::controls {
 namespace {
+
+ResolvedStyle SliderResolvedFor(const Slider& slider) {
+    const auto& env = slider.GetMeasureEnv();
+    Theme fallback;
+    const Theme& theme = env.ThemePtr != nullptr ? *env.ThemePtr : fallback;
+    return ResolveSlider(theme, VisualStatesOf(slider), slider.IsPressed(), slider.GetStyle());
+}
+
 float CenterX(const Rect& track, float fraction) {
     return track.X + track.W * fraction;
 }
 } // namespace
 
 Rect Slider::TrackRect() const {
+    const ResolvedStyle resolved = SliderResolvedFor(*this);
     const Rect bounds = Bounds();
-    const float trackHeight = 6.0f;
-    return {bounds.X + 9.0f, bounds.Y + (bounds.H - trackHeight) * 0.5f,
-            std::max(0.0f, bounds.W - 18.0f), trackHeight};
+    const float inset = resolved.ThumbRadius + 2.0f;
+    return {bounds.X + inset, bounds.Y + (bounds.H - resolved.TrackHeight) * 0.5f,
+            std::max(0.0f, bounds.W - inset * 2.0f), resolved.TrackHeight};
 }
 
 double Slider::ValueFromPosition(float x) const {
@@ -54,24 +63,25 @@ void Slider::BindValue(ObservableValue<double>& source) {
 }
 
 void Slider::OnPaint(Painter& painter) {
-    const Theme& theme = painter.Theme();
-    PaintFocusRing(painter, *this);
+    const ResolvedStyle resolved =
+        ResolveSlider(painter.Theme(), VisualStatesOf(*this), IsPressed(), GetStyle());
+    PaintFocusRing(painter, *this, resolved);
     const Rect track = TrackRect();
-    painter.FillRoundedRect(track, track.H * 0.5f, theme.Colors.SurfaceVariant);
+    painter.FillRoundedRect(track, track.H * 0.5f, resolved.Background);
     const double range = MaxValue - MinValue;
     const float fraction =
         range > 0.0 ? static_cast<float>((CurrentValue - MinValue) / range) : 0.0f;
     if (fraction > 0.0f) {
-        painter.FillRoundedRect({track.X, track.Y, track.W * fraction, track.H},
-                                track.H * 0.5f, theme.Colors.Primary);
+        painter.FillRoundedRect({track.X, track.Y, track.W * fraction, track.H}, track.H * 0.5f,
+                                resolved.Fill);
     }
     const Point thumb{CenterX(track, fraction), track.Y + track.H * 0.5f};
-    const float thumbRadius = IsHovered() || IsPressed() ? 10.0f : 9.0f;
-    painter.FillCircle(thumb, thumbRadius, theme.Colors.Surface);
-    painter.FillCircle(thumb, thumbRadius, Color::Transparent());
+    const float thumbRadius =
+        resolved.ThumbRadius + (IsHovered() || IsPressed() ? 1.0f : 0.0f);
+    painter.FillCircle(thumb, thumbRadius, resolved.Foreground);
     painter.StrokeRoundedRect(
         {thumb.X - thumbRadius, thumb.Y - thumbRadius, thumbRadius * 2.0f, thumbRadius * 2.0f},
-        thumbRadius, 2.0f, theme.Colors.Primary);
+        thumbRadius, resolved.BorderWidth, resolved.BorderColor);
 }
 
 bool Slider::OnEvent(const Event& event, UiContext& context) {
@@ -126,9 +136,8 @@ bool Slider::OnEvent(const Event& event, UiContext& context) {
 Size Slider::MeasureContent(float maxWidth, bool constrained) {
     (void)maxWidth;
     (void)constrained;
-    const MeasureEnv& env = GetMeasureEnv();
-    const float height = env.ThemePtr != nullptr ? env.ThemePtr->Components.Button.HeightMedium : 28.0f;
-    return {160.0f, height};
+    const ResolvedStyle resolved = SliderResolvedFor(*this);
+    return {160.0f, resolved.MinHeight > 0.0f ? resolved.MinHeight : 28.0f};
 }
 
 AccessibleInfo Slider::Accessibility() const {
