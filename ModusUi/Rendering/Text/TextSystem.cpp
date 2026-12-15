@@ -56,6 +56,7 @@ std::string MakeCacheKey(std::string_view text, const LayoutParams& params) {
     append(&params.Size, sizeof(float));
     append(&params.MaxWidth, sizeof(float));
     append(&params.LineHeight, sizeof(float));
+    append(&params.LetterSpacing, sizeof(float));
     const int alignment = static_cast<int>(params.Alignment);
     append(&alignment, sizeof(int));
     append(&params.Wrap, sizeof(bool));
@@ -73,6 +74,7 @@ struct TextSystem::Impl {
     std::vector<AtlasPage> Pages;
     std::unordered_map<std::string, GlyphCacheEntry> Glyphs;
     std::unordered_map<std::string, std::shared_ptr<const TextLayout>> Layouts;
+    std::unordered_map<std::string, FontId> FontRegistry;
     FontId DefaultFont{};
 
     GlyphCacheEntry RasterizeGlyph(FontId font, std::uint32_t codepoint) {
@@ -219,6 +221,27 @@ FontId TextSystem::LoadDefaultFont() {
 
 FontId TextSystem::DefaultFont() const { return P->DefaultFont; }
 
+void TextSystem::RegisterFont(const std::string& key, FontId font) {
+    if (font.Valid()) {
+        P->FontRegistry[key] = font;
+    }
+}
+
+FontId TextSystem::FindFont(const std::string& key) const {
+    auto exact = P->FontRegistry.find(key);
+    if (exact != P->FontRegistry.end()) {
+        return exact->second;
+    }
+    const std::size_t separator = key.rfind('#');
+    if (separator != std::string::npos) {
+        auto family = P->FontRegistry.find(key.substr(0, separator));
+        if (family != P->FontRegistry.end()) {
+            return family->second;
+        }
+    }
+    return P->DefaultFont;
+}
+
 std::shared_ptr<const TextLayout> TextSystem::Layout(std::string_view text,
                                                      const LayoutParams& params) {
     std::string key = MakeCacheKey(text, params);
@@ -293,11 +316,16 @@ std::shared_ptr<const TextLayout> TextSystem::Layout(std::string_view text,
             float width = 0.0f;
             std::size_t scan = 0;
             std::uint32_t cp = 0;
+            std::size_t glyphCount = 0;
             while (DecodeNext(word.Text, scan, cp)) {
                 width += glyphAdvance(cp);
+                ++glyphCount;
+            }
+            if (glyphCount > 1) {
+                width += params.LetterSpacing * static_cast<float>(glyphCount - 1);
             }
             if (word.TrailingSpace) {
-                width += glyphAdvance(' ');
+                width += params.LetterSpacing + glyphAdvance(' ');
             }
             word.Width = width;
             words.push_back(word);
@@ -331,6 +359,9 @@ std::shared_ptr<const TextLayout> TextSystem::Layout(std::string_view text,
                     line.Glyphs.push_back(positioned);
                 }
                 x += glyphAdvance(cp);
+                if (scan < segment.size()) {
+                    x += params.LetterSpacing;
+                }
             }
             return x;
         };
@@ -383,7 +414,7 @@ std::shared_ptr<const TextLayout> TextSystem::Layout(std::string_view text,
                     while (scan < segment.size()) {
                         std::size_t before = scan;
                         DecodeNext(segment, scan, cp);
-                        const float advance = glyphAdvance(cp);
+                        const float advance = glyphAdvance(cp) + params.LetterSpacing;
                         if (chunkWidth > 0.0f && chunkWidth + advance > params.MaxWidth) {
                             scan = before;
                             chunkEnd = before;
@@ -391,6 +422,9 @@ std::shared_ptr<const TextLayout> TextSystem::Layout(std::string_view text,
                         }
                         chunkWidth += advance;
                         chunkEnd = scan;
+                    }
+                    if (chunkWidth > 0.0f) {
+                        chunkWidth -= params.LetterSpacing;
                     }
                     appendGlyphs(chunk, segment.substr(segmentStart, chunkEnd - segmentStart),
                                  word.Start + segmentStart, 0.0f, baselineForLine());
