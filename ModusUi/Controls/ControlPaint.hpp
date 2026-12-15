@@ -18,10 +18,10 @@ inline void PaintBackground(Painter& painter, Widget& widget, Color background) 
     if (bounds.IsEmpty()) {
         return;
     }
-    const float radius = CornerRadiusOf(painter, widget, painter.Theme().SmallRadius);
+    const float radius = CornerRadiusOf(painter, widget, painter.Theme().Radius.Small);
     painter.FillRoundedRect(bounds, radius, bg);
     const Color borderColor = style.BorderColor.has_value() ? *style.BorderColor
-                                                            : painter.Theme().Border;
+                                                            : painter.Theme().Colors.Border;
     const float borderWidth = std::max({style.Border.Left, style.Border.Top, style.Border.Right,
                                         style.Border.Bottom});
     if (borderWidth > 0.0f) {
@@ -35,7 +35,7 @@ inline void PaintBorderOnly(Painter& painter, Widget& widget, Color borderColor,
     if (bounds.IsEmpty()) {
         return;
     }
-    const float radius = CornerRadiusOf(painter, widget, painter.Theme().SmallRadius);
+    const float radius = CornerRadiusOf(painter, widget, painter.Theme().Radius.Small);
     painter.StrokeRoundedRect(bounds.Inset(width * 0.5f), radius, width, borderColor);
 }
 
@@ -44,13 +44,13 @@ inline void PaintFocusRing(Painter& painter, Widget& widget) {
         return;
     }
     const Rect bounds = widget.Bounds();
-    const float radius = CornerRadiusOf(painter, widget, painter.Theme().SmallRadius) + 2.0f;
-    painter.StrokeRoundedRect(bounds.Inset(-2.0f), radius, 2.0f, painter.Theme().FocusRing);
+    const float radius = CornerRadiusOf(painter, widget, painter.Theme().Radius.Small) + 2.0f;
+    painter.StrokeRoundedRect(bounds.Inset(-2.0f), radius, 2.0f, painter.Theme().Colors.Focus);
 }
 
 inline float FontSizeOf(Painter& painter, const Widget& widget) {
     const auto& fontSize = widget.GetStyle().FontSize;
-    return fontSize.has_value() ? *fontSize : painter.Theme().FontSize;
+    return fontSize.has_value() ? *fontSize : painter.Theme().Typography.Body.Size;
 }
 
 inline float FontSizeOfEnv(const Widget& widget) {
@@ -59,7 +59,7 @@ inline float FontSizeOfEnv(const Widget& widget) {
     if (fontSize.has_value()) {
         return *fontSize;
     }
-    return env.ThemePtr != nullptr ? env.ThemePtr->FontSize : 14.0f;
+    return env.ThemePtr != nullptr ? env.ThemePtr->Typography.Body.Size : 14.0f;
 }
 
 inline Edges PaddingOr(const Widget& widget, const Edges& fallback) {
