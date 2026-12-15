@@ -25,9 +25,9 @@ void ComboBox::SetSelectedIndex(int index) {
 
 void ComboBox::OnPaint(Painter& painter) {
     const Theme& theme = painter.Theme();
-    PaintBackground(painter, *this, theme.Surface);
-    PaintBorderOnly(painter, *this, HasFocus() ? theme.FocusRing : theme.Border,
-                    HasFocus() ? 2.0f : theme.BorderWidth);
+    PaintBackground(painter, *this, theme.Colors.Surface);
+    PaintBorderOnly(painter, *this, HasFocus() ? theme.Colors.Focus : theme.Colors.Border,
+                    HasFocus() ? 2.0f : theme.Borders.Width);
     PaintFocusRing(painter, *this);
     const Rect bounds = ContentBounds();
     const std::string text = SelectedText();
@@ -37,11 +37,11 @@ void ComboBox::OnPaint(Painter& painter) {
                                          rendering::text::TextAlignment::Left, false);
         const float offsetY =
             std::max(0.0f, (bounds.H - layout->Height / painter.Scale()) * 0.5f);
-        painter.DrawTextLayout(*layout, {bounds.X, bounds.Y + offsetY}, theme.Text);
+        painter.DrawTextLayout(*layout, {bounds.X, bounds.Y + offsetY}, theme.Colors.TextPrimary);
     }
     const Point tip{bounds.Right() - 8.0f, bounds.Y + bounds.H * 0.5f};
-    painter.DrawLine({tip.X - 5.0f, tip.Y - 2.0f}, {tip.X, tip.Y + 3.0f}, 1.5f, theme.TextMuted);
-    painter.DrawLine({tip.X, tip.Y + 3.0f}, {tip.X + 5.0f, tip.Y - 2.0f}, 1.5f, theme.TextMuted);
+    painter.DrawLine({tip.X - 5.0f, tip.Y - 2.0f}, {tip.X, tip.Y + 3.0f}, 1.5f, theme.Colors.TextSecondary);
+    painter.DrawLine({tip.X, tip.Y + 3.0f}, {tip.X + 5.0f, tip.Y - 2.0f}, 1.5f, theme.Colors.TextSecondary);
 }
 
 bool ComboBox::OnEvent(const Event& event, UiContext& context) {
@@ -108,7 +108,7 @@ Size ComboBox::MeasureContent(float maxWidth, bool constrained) {
         width = std::min(width, maxWidth);
     }
     const float minHeight =
-        env.ThemePtr != nullptr ? env.ThemePtr->ControlHeight : fontSize * 1.25f;
+        env.ThemePtr != nullptr ? env.ThemePtr->Components.Button.HeightMedium : fontSize * 1.25f;
     return {width, std::max(fontSize * 1.25f + 8.0f, minHeight)};
 }
 
