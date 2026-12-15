@@ -237,3 +237,30 @@ TEST_CASE("Hit-transparent overlay does not block button beneath") {
     ClickAt(context, center);
     REQUIRE(clicked);
 }
+
+TEST_CASE("Resize event derives render scale from framebuffer ratio") {
+    UiContext context;
+    context.HandleEvent(ResizeEvent{{400.0f, 200.0f}, {400.0f, 200.0f}, 1.25f});
+    REQUIRE(context.ContentScale() == doctest::Approx(1.0f));
+
+    context.HandleEvent(ResizeEvent{{400.0f, 200.0f}, {800.0f, 400.0f}, 1.25f});
+    REQUIRE(context.ContentScale() == doctest::Approx(2.0f));
+}
+
+TEST_CASE("TextBox click focuses and accepts typed input") {
+    UiContext context;
+    auto root = std::make_unique<Panel>();
+    auto& box = root->Add<TextBox>();
+    box.SetPlaceholder("Name");
+    context.SetRoot(std::move(root));
+    context.LayoutIfNeeded({400.0f, 200.0f});
+
+    const Point center = CenterOf(box.Bounds());
+    context.HandleEvent(MousePositionEvent{center});
+    REQUIRE(box.IsHovered());
+    ClickAt(context, center);
+    REQUIRE(context.Focus().Focused() == &box);
+
+    context.HandleEvent(CharEvent{static_cast<unsigned int>('a')});
+    REQUIRE(box.Text() == "a");
+}
