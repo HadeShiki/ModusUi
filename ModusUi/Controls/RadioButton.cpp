@@ -32,27 +32,30 @@ void RadioButton::SetChecked(bool checked) {
 }
 
 void RadioButton::OnPaint(Painter& painter) {
-    const Theme& theme = painter.Theme();
+    const ResolvedStyle resolved =
+        ResolveRadio(painter.Theme(), VisualStatesOf(*this), Checked, GetStyle());
     const Rect bounds = Bounds();
-    const float diameter = 18.0f;
-    const Point center{bounds.X + 2.0f + diameter * 0.5f,
-                       bounds.Y + bounds.H * 0.5f};
-    painter.FillCircle(center, diameter * 0.5f, theme.Colors.Surface);
-    painter.StrokeRoundedRect({center.X - diameter * 0.5f, center.Y - diameter * 0.5f, diameter,
-                               diameter},
-                              diameter * 0.5f, 1.0f, Checked ? theme.Colors.Primary : theme.Colors.BorderStrong);
-    if (Checked) {
-        painter.FillCircle(center, diameter * 0.28f, theme.Colors.Primary);
+    const float diameter = resolved.BoxSize;
+    const Point center{bounds.X + 2.0f + diameter * 0.5f, bounds.Y + bounds.H * 0.5f};
+    painter.FillCircle(center, diameter * 0.5f, resolved.Background);
+    if (resolved.BorderWidth > 0.0f) {
+        painter.StrokeRoundedRect(
+            {center.X - diameter * 0.5f, center.Y - diameter * 0.5f, diameter, diameter},
+            diameter * 0.5f, resolved.BorderWidth, resolved.BorderColor);
     }
-    PaintFocusRing(painter, *this);
+    if (Checked && resolved.Accent.A > 0.0f) {
+        painter.FillCircle(center, diameter * resolved.InnerRatio, resolved.Accent);
+    }
+    PaintFocusRing(painter, *this, resolved);
     if (!TextValue.empty()) {
-        const float fontSize = FontSizeOf(painter, *this);
-        auto layout = painter.LayoutText(TextValue, painter.Text().DefaultFont(), fontSize, 0.0f,
+        auto layout = painter.LayoutText(TextValue, resolved.Text,
+                                         FontForStyle(painter, resolved.Text), 0.0f,
                                          rendering::text::TextAlignment::Left, false);
         const float offsetY =
             std::max(0.0f, (bounds.H - layout->Height / painter.Scale()) * 0.5f);
-        painter.DrawTextLayout(*layout, {bounds.X + diameter + 10.0f, bounds.Y + offsetY},
-                               theme.Colors.TextPrimary);
+        painter.DrawTextLayout(*layout,
+                               {bounds.X + 2.0f + diameter + resolved.Gap, bounds.Y + offsetY},
+                               resolved.Foreground);
     }
 }
 
@@ -81,22 +84,24 @@ bool RadioButton::OnEvent(const Event& event, UiContext& context) {
 
 Size RadioButton::MeasureContent(float maxWidth, bool constrained) {
     const MeasureEnv& env = GetMeasureEnv();
-    const float fontSize = FontSizeOfEnv(*this);
+    Theme fallback;
+    const Theme& theme = env.ThemePtr != nullptr ? *env.ThemePtr : fallback;
+    const ResolvedStyle resolved =
+        ResolveRadio(theme, VisualStatesOf(*this), Checked, GetStyle());
     float textWidth = 0.0f;
+    float textHeight = resolved.Text.Size * resolved.Text.LineHeight;
     if (env.Text != nullptr && !TextValue.empty()) {
-        rendering::text::LayoutParams params;
-        params.Font = env.Font;
-        params.Size = fontSize * env.Scale;
-        params.Wrap = false;
+        auto params = MakeLayoutParamsEnv(*this, resolved.Text, 0.0f, false);
         auto layout = env.Text->Layout(TextValue, params);
         const float scale = env.Scale > 0.0f ? env.Scale : 1.0f;
         textWidth = layout->Width / scale;
+        textHeight = layout->Height / scale;
     }
-    float width = 28.0f + textWidth;
+    float width = 2.0f + resolved.BoxSize + resolved.Gap + textWidth;
     if (constrained) {
         width = std::min(width, maxWidth);
     }
-    return {width, std::max(20.0f, fontSize * 1.25f)};
+    return {width, std::max(resolved.BoxSize + 2.0f, textHeight)};
 }
 
 AccessibleInfo RadioButton::Accessibility() const {
