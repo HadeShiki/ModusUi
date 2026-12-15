@@ -24,24 +24,24 @@ void ComboBox::SetSelectedIndex(int index) {
 }
 
 void ComboBox::OnPaint(Painter& painter) {
-    const Theme& theme = painter.Theme();
-    PaintBackground(painter, *this, theme.Colors.Surface);
-    PaintBorderOnly(painter, *this, HasFocus() ? theme.Colors.Focus : theme.Colors.Border,
-                    HasFocus() ? 2.0f : theme.Borders.Width);
-    PaintFocusRing(painter, *this);
+    const ResolvedStyle resolved =
+        ResolveTextField(painter.Theme(), SizeValue, VisualStatesOf(*this), GetStyle());
+    PaintResolved(painter, *this, resolved);
     const Rect bounds = ContentBounds();
     const std::string text = SelectedText();
     if (!text.empty()) {
-        const float fontSize = FontSizeOf(painter, *this);
-        auto layout = painter.LayoutText(text, painter.Text().DefaultFont(), fontSize, 0.0f,
-                                         rendering::text::TextAlignment::Left, false);
+        auto layout = painter.LayoutText(text, resolved.Text, FontForStyle(painter, resolved.Text),
+                                         0.0f, rendering::text::TextAlignment::Left, false);
         const float offsetY =
             std::max(0.0f, (bounds.H - layout->Height / painter.Scale()) * 0.5f);
-        painter.DrawTextLayout(*layout, {bounds.X, bounds.Y + offsetY}, theme.Colors.TextPrimary);
+        painter.DrawTextLayout(*layout, {bounds.X, bounds.Y + offsetY}, resolved.Foreground);
     }
-    const Point tip{bounds.Right() - 8.0f, bounds.Y + bounds.H * 0.5f};
-    painter.DrawLine({tip.X - 5.0f, tip.Y - 2.0f}, {tip.X, tip.Y + 3.0f}, 1.5f, theme.Colors.TextSecondary);
-    painter.DrawLine({tip.X, tip.Y + 3.0f}, {tip.X + 5.0f, tip.Y - 2.0f}, 1.5f, theme.Colors.TextSecondary);
+    const float chevron = resolved.ChevronSize;
+    const Point tip{bounds.Right() - chevron - 3.0f, bounds.Y + bounds.H * 0.5f};
+    painter.DrawLine({tip.X - chevron, tip.Y - chevron * 0.4f}, {tip.X, tip.Y + chevron * 0.6f},
+                     resolved.Stroke, resolved.MutedForeground);
+    painter.DrawLine({tip.X, tip.Y + chevron * 0.6f}, {tip.X + chevron, tip.Y - chevron * 0.4f},
+                     resolved.Stroke, resolved.MutedForeground);
 }
 
 bool ComboBox::OnEvent(const Event& event, UiContext& context) {
@@ -91,25 +91,25 @@ bool ComboBox::OnEvent(const Event& event, UiContext& context) {
 
 Size ComboBox::MeasureContent(float maxWidth, bool constrained) {
     const MeasureEnv& env = GetMeasureEnv();
-    const float fontSize = FontSizeOfEnv(*this);
+    Theme fallback;
+    const Theme& theme = env.ThemePtr != nullptr ? *env.ThemePtr : fallback;
+    const ResolvedStyle resolved =
+        ResolveTextField(theme, SizeValue, VisualStatesOf(*this), GetStyle());
+    const Edges padding = PaddingOr(*this, resolved.Padding);
     float textWidth = 0.0f;
     const std::string text = SelectedText();
     if (env.Text != nullptr && !text.empty()) {
-        rendering::text::LayoutParams params;
-        params.Font = env.Font;
-        params.Size = fontSize * env.Scale;
-        params.Wrap = false;
+        auto params = MakeLayoutParamsEnv(*this, resolved.Text, 0.0f, false);
         auto layout = env.Text->Layout(text, params);
         const float scale = env.Scale > 0.0f ? env.Scale : 1.0f;
         textWidth = layout->Width / scale;
     }
-    float width = std::max(textWidth + 32.0f, 140.0f);
+    float width = std::max(textWidth + padding.Horizontal() + resolved.ChevronSize * 2.0f + 16.0f, 140.0f);
     if (constrained) {
         width = std::min(width, maxWidth);
     }
-    const float minHeight =
-        env.ThemePtr != nullptr ? env.ThemePtr->Components.Button.HeightMedium : fontSize * 1.25f;
-    return {width, std::max(fontSize * 1.25f + 8.0f, minHeight)};
+    const float textHeight = resolved.Text.Size * resolved.Text.LineHeight;
+    return {width, std::max(textHeight + padding.Vertical(), resolved.MinHeight)};
 }
 
 AccessibleInfo ComboBox::Accessibility() const {

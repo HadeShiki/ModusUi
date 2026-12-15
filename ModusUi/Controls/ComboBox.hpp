@@ -32,6 +32,12 @@ public:
                    : std::string{};
     }
     void SetSelectedIndex(int index);
+    void SetSize(ComponentSize size) {
+        SizeValue = size;
+        MarkDirty(DirtyLayout | DirtyPaint);
+        Yoga().MarkDirty();
+    }
+    ComponentSize GetSize() const { return SizeValue; }
     void OnSelected(std::function<void(int, const std::string&)> callback) {
         SelectedCallback = std::move(callback);
     }
@@ -45,6 +51,7 @@ public:
 private:
     std::vector<std::string> ItemList;
     int SelectedIndexValue = -1;
+    ComponentSize SizeValue = ComponentSize::Medium;
     std::function<void(int, const std::string&)> SelectedCallback;
 };
 
