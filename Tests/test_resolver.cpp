@@ -262,6 +262,33 @@ TEST_CASE("Slider ScrollBar ProgressBar Separator Panel resolve token colors") {
             theme.Colors.SurfaceElevated);
 }
 
+TEST_CASE("Non-interactive surfaces ignore hover and press overlays") {
+    const Theme theme = Theme::Dark();
+    VisualStateSet hovered;
+    hovered.Hovered = true;
+    VisualStateSet pressed;
+    pressed.Pressed = true;
+    VisualStateSet disabled;
+    disabled.Disabled = true;
+
+    REQUIRE(ResolvePanel(theme, SurfaceKind::Background, hovered, Style{}).Background ==
+            theme.Colors.Background);
+    REQUIRE(ResolvePanel(theme, SurfaceKind::Surface, pressed, Style{}).Background ==
+            theme.Colors.Surface);
+    REQUIRE(ResolvePanel(theme, SurfaceKind::Surface, disabled, Style{}).Background ==
+            theme.Colors.DisabledContainer);
+    REQUIRE(ResolveLabel(theme, TypographyRole::Body, hovered, Style{}).Background ==
+            Color::Transparent());
+    REQUIRE(ResolveSeparator(theme, hovered, Style{}).Background == theme.Colors.Border);
+    REQUIRE(ResolvePopup(theme, pressed, Style{}).Background == theme.Colors.SurfaceElevated);
+    REQUIRE(ResolveProgressBar(theme, hovered, Style{}).Background ==
+            ResolveProgressBar(theme, VisualStateSet{}, Style{}).Background);
+
+    const auto buttonHovered = ResolveButton(theme, ButtonVariant::Primary, ComponentSize::Medium,
+                                             hovered, Style{});
+    REQUIRE_FALSE(buttonHovered.Background == theme.Colors.Primary);
+}
+
 TEST_CASE("Label resolves its typography role with size-only override") {
     const Theme theme = Theme::Dark();
     const auto heading = ResolveLabel(theme, TypographyRole::Heading, VisualStateSet{}, Style{});
