@@ -11,6 +11,8 @@
 
 namespace modusui {
 
+enum class ThemeKind { Dark, Light, Minimal };
+
 struct Theme {
     ColorTokens Colors;
     TypographyTokens Typography;
@@ -21,7 +23,9 @@ struct Theme {
     MotionTokens Motion;
     ComponentTokens Components;
     Density DensityProfile = Density::Comfortable;
+    ThemeKind Kind = ThemeKind::Dark;
 
+    static Theme Create(ThemeKind kind, Density density = Density::Comfortable);
     static Theme Dark(Density density = Density::Comfortable);
     static Theme Light(Density density = Density::Comfortable);
     static Theme Minimal(Density density = Density::Comfortable);

@@ -50,14 +50,25 @@ void ApplyDensity(Theme& theme, Density density) {
     }
 }
 
+Theme Theme::Create(ThemeKind kind, Density density) {
+    switch (kind) {
+        case ThemeKind::Light: return Light(density);
+        case ThemeKind::Minimal: return Minimal(density);
+        case ThemeKind::Dark: return Dark(density);
+    }
+    return Dark(density);
+}
+
 Theme Theme::Dark(Density density) {
     Theme theme;
+    theme.Kind = ThemeKind::Dark;
     ApplyDensity(theme, density);
     return theme;
 }
 
 Theme Theme::Light(Density density) {
     Theme theme;
+    theme.Kind = ThemeKind::Light;
     theme.Colors.Primary = Color::FromHex(0x4C8DFF);
     theme.Colors.Secondary = Color::FromHex(0xE6E8EC);
     theme.Colors.Tertiary = Color::FromHex(0xEDEFF2);
@@ -85,6 +96,7 @@ Theme Theme::Light(Density density) {
 
 Theme Theme::Minimal(Density density) {
     Theme theme;
+    theme.Kind = ThemeKind::Minimal;
     theme.Colors.Primary = Color::FromHex(0x6E7A8A);
     theme.Colors.Secondary = Color::FromHex(0x1E1F24);
     theme.Colors.Tertiary = Color::FromHex(0x17181C);
