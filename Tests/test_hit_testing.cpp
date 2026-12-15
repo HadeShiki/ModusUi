@@ -24,6 +24,7 @@ void ClickAt(UiContext& context, Point point) {
 
 TEST_CASE("Click and hover hit button at its bounds after scaled render") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     bool clicked = false;
     auto& button = root->Add<Button>("Push");
@@ -46,6 +47,7 @@ TEST_CASE("Click and hover hit button at its bounds after scaled render") {
 
 TEST_CASE("Button inside ScrollView stays clickable at shifted bounds after wheel scroll") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     root->MutableStyle().Height = Length::Px(200.0f);
     auto& scroll = root->Add<ScrollView>();
@@ -77,6 +79,7 @@ TEST_CASE("Button inside ScrollView stays clickable at shifted bounds after whee
 
 TEST_CASE("VirtualListView row children receive bounds inside the row") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     auto& list = root->Add<VirtualListView>();
     list.SetItemCount(100);
@@ -113,6 +116,7 @@ TEST_CASE("VirtualListView row children receive bounds inside the row") {
 
 TEST_CASE("ComboBox opens popup on click and selects item") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     auto& combo = root->Add<ComboBox>();
     combo.SetItems({"Alpha", "Beta"});
@@ -146,6 +150,7 @@ TEST_CASE("ComboBox opens popup on click and selects item") {
 
 TEST_CASE("Tabs header button click switches visible content") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     auto& tabs = root->Add<Tabs>();
     tabs.MutableStyle().Height = Length::Px(110.0f);
@@ -178,6 +183,7 @@ TEST_CASE("Tabs header button click switches visible content") {
 
 TEST_CASE("CheckBox and Slider respond to hover then click at same point") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     auto& check = root->Add<CheckBox>("Enable");
     auto& slider = root->Add<Slider>();
@@ -203,6 +209,7 @@ TEST_CASE("CheckBox and Slider respond to hover then click at same point") {
 
 TEST_CASE("Disabled button does not hover or click") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     bool clicked = false;
     auto& button = root->Add<Button>("Off");
@@ -220,6 +227,7 @@ TEST_CASE("Disabled button does not hover or click") {
 
 TEST_CASE("Hit-transparent overlay does not block button beneath") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     bool clicked = false;
     auto& button = root->Add<Button>("Under");
@@ -240,6 +248,7 @@ TEST_CASE("Hit-transparent overlay does not block button beneath") {
 
 TEST_CASE("Resize event derives render scale from framebuffer ratio") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     context.HandleEvent(ResizeEvent{{400.0f, 200.0f}, {400.0f, 200.0f}, 1.25f});
     REQUIRE(context.ContentScale() == doctest::Approx(1.0f));
 
@@ -249,6 +258,7 @@ TEST_CASE("Resize event derives render scale from framebuffer ratio") {
 
 TEST_CASE("TextBox click focuses and accepts typed input") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     auto& box = root->Add<TextBox>();
     box.SetPlaceholder("Name");

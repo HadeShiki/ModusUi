@@ -11,6 +11,7 @@ using namespace modusui;
 
 TEST_CASE("Yoga layout assigns bounds to a row") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     Panel& panel = *root;
     panel.MutableStyle().Direction = FlexDirection::Row;
@@ -28,6 +29,7 @@ TEST_CASE("Yoga layout assigns bounds to a row") {
 
 TEST_CASE("Button click fires through event dispatch") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     root->MutableStyle().Padding = {10.0f, 10.0f, 10.0f, 10.0f};
     bool clicked = false;
@@ -46,6 +48,7 @@ TEST_CASE("Button click fires through event dispatch") {
 
 TEST_CASE("Tab moves focus between focusable controls") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     auto& first = root->Add<Button>("First");
     auto& second = root->Add<Button>("Second");
@@ -60,6 +63,7 @@ TEST_CASE("Tab moves focus between focusable controls") {
 
 TEST_CASE("Dirty flags: paint-only frame skips layout") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     auto& label = root->Add<Label>("hello");
     context.SetRoot(std::move(root));
@@ -80,6 +84,7 @@ TEST_CASE("Dirty flags: paint-only frame skips layout") {
 
 TEST_CASE("VirtualListView only instantiates visible rows") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     auto& list = root->Add<VirtualListView>();
     list.SetItemCount(10000);

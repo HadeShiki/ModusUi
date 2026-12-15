@@ -10,6 +10,7 @@ using namespace modusui;
 
 TEST_CASE("SetTheme switches theme and invalidates layout") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     REQUIRE(context.GetTheme().Colors.Background == Theme::Dark().Colors.Background);
     auto root = std::make_unique<Panel>();
     auto& button = root->Add<Button>("Push");
@@ -40,6 +41,7 @@ TEST_CASE("SetTheme switches theme and invalidates layout") {
 
 TEST_CASE("Render after SetTheme still draws through NullDevice") {
     UiContext context;
+    context.SetAutoSizeSettings(ui::AutoSizeSettings{.Enabled = false});
     auto root = std::make_unique<Panel>();
     root->Add<Button>("Push");
     root->Add<Label>("hello");
