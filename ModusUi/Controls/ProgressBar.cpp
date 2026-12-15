@@ -2,22 +2,38 @@
 
 #include "ControlPaint.hpp"
 
+#include <algorithm>
+
 namespace modusui::controls {
 
 void ProgressBar::OnPaint(Painter& painter) {
-    const Theme& theme = painter.Theme();
-    const Rect track = Bounds();
-    if (track.IsEmpty()) {
+    const ResolvedStyle resolved =
+        ResolveProgressBar(painter.Theme(), VisualStatesOf(*this), GetStyle());
+    const Rect bounds = Bounds();
+    if (bounds.IsEmpty()) {
         return;
     }
-    painter.FillRoundedRect(track, track.H * 0.5f, theme.Colors.SurfaceVariant);
+    const float trackHeight = std::min(resolved.TrackHeight, bounds.H);
+    const Rect track{bounds.X, bounds.Y + (bounds.H - trackHeight) * 0.5f, bounds.W, trackHeight};
+    const float radius = track.H * 0.5f;
+    painter.FillRoundedRect(track, radius, resolved.Background);
     if (CurrentValue > 0.0) {
         const Rect fill{track.X, track.Y, track.W * static_cast<float>(CurrentValue), track.H};
-        painter.FillGradientRect(fill, theme.Colors.Primary, Darken(theme.Colors.Primary, 0.15f),
-                                 Darken(theme.Colors.Primary, 0.25f), theme.Colors.Primary);
-        // GradientRect is axis-aligned; clip the rounded ends visually by stroking.
-        painter.StrokeRoundedRect(track, track.H * 0.5f, 1.0f, theme.Colors.Border);
+        painter.FillGradientRect(fill, resolved.Fill, resolved.FillAlt, resolved.FillAlt,
+                                 resolved.Fill);
     }
+}
+
+Size ProgressBar::MeasureContent(float maxWidth, bool constrained) {
+    (void)maxWidth;
+    (void)constrained;
+    const auto& env = GetMeasureEnv();
+    Theme fallback;
+    const Theme& theme = env.ThemePtr != nullptr ? *env.ThemePtr : fallback;
+    const ResolvedStyle resolved =
+        ResolveProgressBar(theme, VisualStatesOf(*this), GetStyle());
+    const float textHeight = resolved.Text.Size * resolved.Text.LineHeight;
+    return {160.0f, std::max(resolved.MinHeight, textHeight)};
 }
 
 AccessibleInfo ProgressBar::Accessibility() const {

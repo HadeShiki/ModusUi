@@ -22,7 +22,7 @@ public:
     }
 
     void OnPaint(Painter& painter) override;
-    Size MeasureContent(float, bool) override { return {160.0f, 18.0f}; }
+    Size MeasureContent(float maxWidth, bool constrained) override;
     bool HasMeasure() const override { return true; }
     AccessibleInfo Accessibility() const override;
 
