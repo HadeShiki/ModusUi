@@ -35,6 +35,17 @@ VisualStateSet VisualStatesOf(const ui::Widget& widget) {
     return VisualStateSet::FromWidget(widget);
 }
 
+namespace {
+
+VisualStateSet WithoutPointerStates(const VisualStateSet& states) {
+    VisualStateSet result = states;
+    result.Hovered = false;
+    result.Pressed = false;
+    return result;
+}
+
+} // namespace
+
 TextStyle ResolveTextStyle(const Theme& theme, TypographyRole role, const Style& style) {
     TextStyle result = theme.Typography.Role(role);
     if (style.FontSize.has_value()) {
@@ -284,7 +295,7 @@ ResolvedStyle ResolveProgressBar(const Theme& theme, const VisualStateSet& state
     resolved.Fill = theme.Colors.Primary;
     resolved.FillAlt = LerpColor(theme.Colors.Primary, Color::Black(), 0.25f);
     resolved.Accent = theme.Colors.Primary;
-    ApplyStyleOverrides(resolved, style, states, theme);
+    ApplyStyleOverrides(resolved, style, WithoutPointerStates(states), theme);
     return resolved;
 }
 
@@ -297,7 +308,7 @@ ResolvedStyle ResolveLabel(const Theme& theme, TypographyRole role, const Visual
     resolved.BorderWidth = 0.0f;
     resolved.CornerRadius = theme.Radius.Small;
     resolved.Text = ResolveTextStyle(theme, role, style);
-    ApplyStyleOverrides(resolved, style, states, theme);
+    ApplyStyleOverrides(resolved, style, WithoutPointerStates(states), theme);
     return resolved;
 }
 
@@ -316,7 +327,7 @@ ResolvedStyle ResolvePanel(const Theme& theme, SurfaceKind kind, const VisualSta
                                      style.Border.Bottom});
     resolved.CornerRadius = theme.Radius.Small;
     resolved.Text = ResolveTextStyle(theme, TypographyRole::Body, style);
-    ApplyStyleOverrides(resolved, style, states, theme);
+    ApplyStyleOverrides(resolved, style, WithoutPointerStates(states), theme);
     return resolved;
 }
 
@@ -328,7 +339,7 @@ ResolvedStyle ResolveSeparator(const Theme& theme, const VisualStateSet& states,
     resolved.BorderWidth = theme.Borders.Width;
     resolved.CornerRadius = 0.0f;
     resolved.Text = ResolveTextStyle(theme, TypographyRole::Body, style);
-    ApplyStyleOverrides(resolved, style, states, theme);
+    ApplyStyleOverrides(resolved, style, WithoutPointerStates(states), theme);
     if (states.Disabled && !style.Background.has_value()) {
         resolved.Background = theme.Colors.DisabledContainer;
     }
@@ -345,7 +356,7 @@ ResolvedStyle ResolvePopup(const Theme& theme, const VisualStateSet& states, con
     resolved.Text = ResolveTextStyle(theme, TypographyRole::Body, style);
     resolved.Shadow = theme.Elevation.Medium;
     resolved.UseShadow = true;
-    ApplyStyleOverrides(resolved, style, states, theme);
+    ApplyStyleOverrides(resolved, style, WithoutPointerStates(states), theme);
     return resolved;
 }
 
