@@ -85,8 +85,9 @@ void VirtualListView::OnAfterLayout() {
 }
 
 void VirtualListView::OnPaint(Painter& painter) {
-    const Theme& theme = painter.Theme();
-    PaintBackground(painter, *this, theme.Colors.Surface);
+    const ResolvedStyle resolved =
+        ResolvePanel(painter.Theme(), SurfaceKind::Surface, VisualStatesOf(*this), GetStyle());
+    PaintResolvedBackground(painter, *this, resolved);
     EnsureRows();
     PositionRows();
 }
