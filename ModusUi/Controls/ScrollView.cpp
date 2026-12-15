@@ -83,9 +83,9 @@ void ScrollView::OnPaint(Painter& painter) {
     const Theme& theme = painter.Theme();
     const Rect track = VerticalBarTrack();
     const Rect thumb = VerticalThumb();
-    painter.FillRoundedRect(track, 3.0f, WithAlpha(theme.TextMuted, 0.25f));
+    painter.FillRoundedRect(track, 3.0f, WithAlpha(theme.Colors.TextSecondary, 0.25f));
     painter.FillRoundedRect(thumb, 3.0f,
-                            DraggingBar ? theme.Accent : WithAlpha(theme.TextMuted, 0.7f));
+                            DraggingBar ? theme.Colors.Primary : WithAlpha(theme.Colors.TextSecondary, 0.7f));
 }
 
 bool ScrollView::OnEvent(const Event& event, UiContext& context) {
