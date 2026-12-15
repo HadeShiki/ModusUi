@@ -32,7 +32,8 @@ CPMAddPackage(
 CPMAddPackage(
   NAME yoga
   GITHUB_REPOSITORY facebook/yoga
-  GIT_TAG v3.2.1)
+  GIT_TAG v3.2.1
+  EXCLUDE_FROM_ALL YES)
 
 if(MODUSUI_BUILD_TESTS)
   CPMAddPackage(
