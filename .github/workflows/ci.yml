@@ -22,6 +22,23 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+      - name: Install Vulkan SDK (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '1.4.363.1'
+          $url = "https://sdk.lunarg.com/sdk/download/$version/windows/vulkansdk-windows-X64-$version.exe"
+          Invoke-WebRequest -Uri $url -OutFile VulkanSDK.exe
+          Start-Process -FilePath .\VulkanSDK.exe -ArgumentList "--root C:\VulkanSDK --accept-licenses --default-answer --confirm-command install" -Wait -NoNewWindow
+          $sdk = Get-ChildItem C:\VulkanSDK -Directory |
+            Where-Object { Test-Path "$($_.FullName)\Include\vulkan\vulkan_core.h" } |
+            Select-Object -First 1
+          if (-not $sdk) { throw "Vulkan SDK not found under C:\VulkanSDK after install" }
+          $sdkPath = $sdk.FullName
+          if (-not (Test-Path "$sdkPath\Bin\glslangValidator.exe")) { throw "glslangValidator.exe not found in $sdkPath\Bin" }
+          "VULKAN_SDK=$sdkPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "$sdkPath\Bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
