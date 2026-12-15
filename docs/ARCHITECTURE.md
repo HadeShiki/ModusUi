@@ -31,6 +31,22 @@ that `Controls/` paints from. Themes are values:
 `UiContext::SetTheme` swaps one at runtime and invalidates the tree.
 See `DESIGN_SYSTEM.md`.
 
+## Auto-size
+
+Every `UiContext` auto-sizes by default, no app code needed. Layout
+runs in a fixed reference space (1280×720 by default); the context
+computes a proportional fit scale from the window's logical size
+(clamped 0.5–2.5), lays out at `logical / scale`, and folds the scale
+into painting (compositor, painter, text measure) and into pointer
+input mapping, on top of the monitor DPI scale. So the same tree fits
+a phone-width window and a 4K monitor. Window width also classifies
+into `SizeClass` (Compact < 720, Wide ≥ 1200 logical px): crossing a
+breakpoint fires `OnSizeClassChanged` and, until the app sets its own
+theme, re-applies the matching `Density` to the current theme kind.
+New windows are clamped to 95% of the primary screen at creation.
+`UiContext::SetAutoSizeSettings` tunes or disables all of this;
+`AutoScale()`, `LayoutSize()` and `SizeClass()` expose the state.
+
 ## Retained mode, dirty flags
 
 The tree is built by user code once. Every `Object` (widgets included)

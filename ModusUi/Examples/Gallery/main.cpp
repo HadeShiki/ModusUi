@@ -100,6 +100,15 @@ int main(int argc, char** argv) {
         navButtons.push_back(&nav);
     }
 
+    sidebar.Add<Panel>().MutableStyle().FlexGrow = 1.0f;
+    auto& viewportLabel = MakeLabel(sidebar, "Viewport: Regular", TypographyRole::Caption);
+    context.OnSizeClassChanged = [&context, &viewportLabel](ui::SizeClass sizeClass) {
+        char buffer[96];
+        std::snprintf(buffer, sizeof(buffer), "Viewport: %s · scale %.2f",
+                      ui::SizeClassName(sizeClass), context.AutoScale());
+        viewportLabel.SetText(buffer);
+    };
+
     auto& content = panel.Add<Panel>();
     content.SetSurfaceKind(SurfaceKind::Background);
     content.MutableStyle().FlexGrow = 1.0f;
