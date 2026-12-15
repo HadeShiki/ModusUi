@@ -24,6 +24,7 @@ struct LayoutParams {
     float MaxWidth = 0.0f;
     TextAlignment Alignment = TextAlignment::Left;
     float LineHeight = 1.25f;
+    float LetterSpacing = 0.0f;
     bool Wrap = true;
 };
 
@@ -63,6 +64,8 @@ public:
     FontId LoadFont(const std::string& path);
     FontId LoadDefaultFont();
     FontId DefaultFont() const;
+    void RegisterFont(const std::string& key, FontId font);
+    FontId FindFont(const std::string& key) const;
 
     std::shared_ptr<const TextLayout> Layout(std::string_view text, const LayoutParams& params);
     Size Measure(std::string_view text, FontId font, float sizePx);
