@@ -6,6 +6,17 @@
 
 namespace modusui::controls {
 
+namespace {
+
+ResolvedStyle ScrollBarResolvedFor(const ScrollView& view) {
+    const auto& env = view.GetMeasureEnv();
+    Theme fallback;
+    const Theme& theme = env.ThemePtr != nullptr ? *env.ThemePtr : fallback;
+    return ResolveScrollBar(theme, VisualStatesOf(view), false, view.GetStyle());
+}
+
+} // namespace
+
 Widget& ScrollView::SetContent(std::unique_ptr<Widget> content) {
     Widget& ref = *content;
     ContentWidget = &ref;
@@ -55,17 +66,22 @@ void ScrollView::OnAfterLayout() {
 }
 
 Rect ScrollView::VerticalBarTrack() const {
+    const ResolvedStyle metrics = ScrollBarResolvedFor(*this);
     const Rect bounds = Bounds();
-    return {bounds.Right() - 8.0f, bounds.Y + 2.0f, 6.0f, std::max(0.0f, bounds.H - 4.0f)};
+    const float width = metrics.TrackHeight;
+    return {bounds.Right() - width - 2.0f, bounds.Y + 2.0f, width,
+            std::max(0.0f, bounds.H - 4.0f)};
 }
 
 Rect ScrollView::VerticalThumb() const {
+    const ResolvedStyle metrics = ScrollBarResolvedFor(*this);
     const Rect track = VerticalBarTrack();
     const Rect bounds = Bounds();
     if (ContentHeight <= bounds.H || bounds.H <= 0.0f || track.H <= 0.0f) {
         return track;
     }
-    const float thumbH = track.H * (bounds.H / ContentHeight);
+    float thumbH = track.H * (bounds.H / ContentHeight);
+    thumbH = std::min(track.H, std::max(metrics.BoxSize, thumbH));
     const float ratio = (ContentHeight - bounds.H) > 0.0f
                             ? OffsetYValue / (ContentHeight - bounds.H)
                             : 0.0f;
@@ -75,17 +91,19 @@ Rect ScrollView::VerticalThumb() const {
 void ScrollView::OnPaint(Painter& painter) {
     const Style& style = GetStyle();
     if (style.Background.has_value()) {
-        PaintBackground(painter, *this, *style.Background);
+        const ResolvedStyle resolved =
+            ResolvePanel(painter.Theme(), SurfaceKind::Surface, VisualStatesOf(*this), style);
+        PaintResolvedBackground(painter, *this, resolved);
     }
     if (!ShowBars || ContentHeight <= Bounds().H) {
         return;
     }
-    const Theme& theme = painter.Theme();
+    const ResolvedStyle bar =
+        ResolveScrollBar(painter.Theme(), VisualStatesOf(*this), DraggingBar, style);
     const Rect track = VerticalBarTrack();
     const Rect thumb = VerticalThumb();
-    painter.FillRoundedRect(track, 3.0f, WithAlpha(theme.Colors.TextSecondary, 0.25f));
-    painter.FillRoundedRect(thumb, 3.0f,
-                            DraggingBar ? theme.Colors.Primary : WithAlpha(theme.Colors.TextSecondary, 0.7f));
+    painter.FillRoundedRect(track, ClampRadius(bar.ThumbRadius, track), bar.Background);
+    painter.FillRoundedRect(thumb, ClampRadius(bar.ThumbRadius, thumb), bar.Foreground);
 }
 
 bool ScrollView::OnEvent(const Event& event, UiContext& context) {
