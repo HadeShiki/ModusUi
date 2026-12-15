@@ -6,6 +6,10 @@
 
 namespace modusui::text {
 
+inline bool IsValidCodepoint(std::uint32_t codepoint) {
+    return codepoint <= 0x10FFFF && !(codepoint >= 0xD800 && codepoint <= 0xDFFF);
+}
+
 inline bool DecodeNext(std::string_view text, std::size_t& index, std::uint32_t& codepoint) {
     if (index >= text.size()) {
         return false;
@@ -18,15 +22,19 @@ inline bool DecodeNext(std::string_view text, std::size_t& index, std::uint32_t&
     }
     int length = 0;
     std::uint32_t value = 0;
-    if ((first & 0xE0) == 0xC0) {
+    std::uint32_t minimum = 0;
+    if (first >= 0xC2 && first <= 0xDF) {
         length = 2;
         value = first & 0x1F;
-    } else if ((first & 0xF0) == 0xE0) {
+        minimum = 0x80;
+    } else if (first >= 0xE0 && first <= 0xEF) {
         length = 3;
         value = first & 0x0F;
-    } else if ((first & 0xF8) == 0xF0) {
+        minimum = 0x800;
+    } else if (first >= 0xF0 && first <= 0xF4) {
         length = 4;
         value = first & 0x07;
+        minimum = 0x10000;
     } else {
         codepoint = 0xFFFD;
         index += 1;
@@ -46,12 +54,19 @@ inline bool DecodeNext(std::string_view text, std::size_t& index, std::uint32_t&
         }
         value = (value << 6) | (byte & 0x3F);
     }
-    codepoint = value;
     index += static_cast<std::size_t>(length);
+    if (value < minimum || !IsValidCodepoint(value)) {
+        codepoint = 0xFFFD;
+        return true;
+    }
+    codepoint = value;
     return true;
 }
 
 inline void Encode(std::uint32_t codepoint, std::string& out) {
+    if (!IsValidCodepoint(codepoint)) {
+        codepoint = 0xFFFD;
+    }
     if (codepoint < 0x80) {
         out.push_back(static_cast<char>(codepoint));
     } else if (codepoint < 0x800) {
