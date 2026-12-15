@@ -24,9 +24,9 @@ void TextArea::SetText(std::string text) {
 
 void TextArea::OnPaint(Painter& painter) {
     const Theme& theme = painter.Theme();
-    PaintBackground(painter, *this, theme.Surface);
-    PaintBorderOnly(painter, *this, HasFocus() ? theme.FocusRing : theme.Border,
-                    HasFocus() ? 2.0f : theme.BorderWidth);
+    PaintBackground(painter, *this, theme.Colors.Surface);
+    PaintBorderOnly(painter, *this, HasFocus() ? theme.Colors.Focus : theme.Colors.Border,
+                    HasFocus() ? 2.0f : theme.Borders.Width);
     PaintFocusRing(painter, *this);
     const Rect bounds = ContentBounds();
     if (bounds.IsEmpty()) {
@@ -52,7 +52,7 @@ void TextArea::OnPaint(Painter& painter) {
     }
     ScrollY = std::max(0.0f, ScrollY);
     painter.PushClip(bounds);
-    painter.DrawTextLayout(*layout, {bounds.X, bounds.Y - ScrollY}, theme.Text);
+    painter.DrawTextLayout(*layout, {bounds.X, bounds.Y - ScrollY}, theme.Colors.TextPrimary);
     painter.PopClip();
 }
 
