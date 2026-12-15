@@ -369,12 +369,16 @@ void UiContext::DispatchEvent(const Event& event) {
         if (resize->Logical.W > 0.0f) {
             LastLogicalSize = resize->Logical;
         }
-        if (resize->Scale > 0.0f && std::abs(resize->Scale - ContentScaleValue) > 0.001f) {
-            ContentScaleValue = resize->Scale;
+        float renderScale = resize->Scale;
+        if (resize->Logical.W > 0.0f && resize->Physical.W > 0.0f) {
+            renderScale = resize->Physical.W / resize->Logical.W;
+        }
+        if (renderScale > 0.0f && std::abs(renderScale - ContentScaleValue) > 0.001f) {
+            ContentScaleValue = renderScale;
             TextSystemValue.ClearCache();
             InternalRootWidget->MarkDirty(DirtyAll);
-        } else if (resize->Scale > 0.0f) {
-            ContentScaleValue = resize->Scale;
+        } else if (renderScale > 0.0f) {
+            ContentScaleValue = renderScale;
         }
         InternalRootWidget->MarkDirty(DirtyLayout | DirtyPaint);
         return;
