@@ -14,7 +14,7 @@ void Panel::OnPaint(Painter& painter) {
             return;
         }
     }
-    PaintBackground(painter, *this, painter.Theme().Surface);
+    PaintBackground(painter, *this, painter.Theme().Colors.Surface);
 }
 
 AccessibleInfo Panel::Accessibility() const {
