@@ -36,7 +36,7 @@ UiContext::UiContext(Theme theme) : ThemeValue(std::move(theme)) {
     InternalRootWidget = InternalRootOwned.get();
     InternalRootWidget->SetName("ModusUiRoot");
     InternalRootWidget->SetPaintCallback([this](ui::Painter& painter, ui::Widget& widget) {
-        painter.FillRect(widget.Bounds(), ThemeValue.Background);
+        painter.FillRect(widget.Bounds(), ThemeValue.Colors.Background);
     });
 
     auto overlay = std::make_unique<Widget>();
