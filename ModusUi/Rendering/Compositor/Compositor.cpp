@@ -179,6 +179,26 @@ void Compositor::FillGradientRect(Rect rect, Color topLeft, Color topRight, Colo
     AppendQuad(rect, {0.0f, 0.0f, 0.0f, 0.0f}, topLeft, topRight, bottomRight, bottomLeft, nullptr);
 }
 
+void Compositor::FillRoundedGradientRect(Rect rect, float radius, Color left, Color right) {
+    if (rect.IsEmpty()) {
+        return;
+    }
+    if (radius <= 0.01f) {
+        FillGradientRect(rect, left, right, right, left);
+        return;
+    }
+    const std::vector<rhi::Vertex>& cached = CachedRoundedRect(rect.W, rect.H, radius);
+    std::vector<rhi::Vertex> vertices;
+    vertices.reserve(cached.size());
+    for (const rhi::Vertex& v : cached) {
+        const float t = rect.W > 0.0f ? std::clamp(v.X / rect.W, 0.0f, 1.0f) : 0.0f;
+        const Color color = LerpColor(left, right, t);
+        vertices.push_back(
+            {rect.X + v.X, rect.Y + v.Y, v.U, v.V, color.R, color.G, color.B, color.A});
+    }
+    AppendTriangles(vertices, nullptr);
+}
+
 void Compositor::FillRoundedRect(Rect rect, float radius, Color color) {
     if (rect.IsEmpty()) {
         return;

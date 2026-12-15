@@ -46,6 +46,9 @@ public:
                           Color bottomLeft) {
         CompositorRef.FillGradientRect(rect, topLeft, topRight, bottomRight, bottomLeft);
     }
+    void FillRoundedGradientRect(Rect rect, float radius, Color left, Color right) {
+        CompositorRef.FillRoundedGradientRect(rect, radius, left, right);
+    }
     void DrawImage(rendering::rhi::RhiTexture* texture, Rect dest, Color tint = Color::White()) {
         CompositorRef.DrawImage(texture, dest, tint);
     }

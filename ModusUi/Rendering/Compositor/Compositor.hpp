@@ -26,6 +26,7 @@ public:
     void StrokeLine(Point from, Point to, float width, Color color);
     void FillGradientRect(Rect rect, Color topLeft, Color topRight, Color bottomRight,
                           Color bottomLeft);
+    void FillRoundedGradientRect(Rect rect, float radius, Color left, Color right);
     void DrawImage(rhi::RhiTexture* texture, Rect dest, UvRect uv, Color tint);
     void DrawImage(rhi::RhiTexture* texture, Rect dest, Color tint) {
         DrawImage(texture, dest, {0.0f, 0.0f, 1.0f, 1.0f}, tint);

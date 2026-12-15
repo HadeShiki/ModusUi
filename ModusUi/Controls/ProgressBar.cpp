@@ -19,8 +19,7 @@ void ProgressBar::OnPaint(Painter& painter) {
     painter.FillRoundedRect(track, radius, resolved.Background);
     if (CurrentValue > 0.0) {
         const Rect fill{track.X, track.Y, track.W * static_cast<float>(CurrentValue), track.H};
-        painter.FillGradientRect(fill, resolved.Fill, resolved.FillAlt, resolved.FillAlt,
-                                 resolved.Fill);
+        painter.FillRoundedGradientRect(fill, radius, resolved.Fill, resolved.FillAlt);
     }
 }
 
