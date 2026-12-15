@@ -7,6 +7,33 @@
 #include <cmath>
 
 namespace modusui::controls {
+namespace {
+
+void SyncRowSubtree(Widget& widget, const Widget::MeasureEnv& env) {
+    widget.SetMeasureEnv(env);
+    widget.SyncToYoga();
+    for (Widget* child : widget.ChildWidgets()) {
+        SyncRowSubtree(*child, env);
+    }
+}
+
+void PullRowBounds(Widget& widget, Point parentOffset) {
+    const Rect local = widget.Yoga().Layout();
+    const Rect absolute{parentOffset.X + local.X, parentOffset.Y + local.Y, local.W, local.H};
+    widget.SetLayoutBounds(absolute);
+    for (Widget* child : widget.ChildWidgets()) {
+        PullRowBounds(*child, {absolute.X, absolute.Y});
+    }
+}
+
+void ClearRowLayoutDirty(Widget& widget) {
+    widget.ClearDirty(static_cast<std::uint8_t>(DirtyLayout | DirtyChildren | DirtyText));
+    for (Widget* child : widget.ChildWidgets()) {
+        ClearRowLayoutDirty(*child);
+    }
+}
+
+} // namespace
 
 Rect VirtualListView::Viewport() const {
     return ContentBounds();
@@ -73,8 +100,22 @@ void VirtualListView::EnsureRows() {
 void VirtualListView::PositionRows() {
     const Rect view = Viewport();
     for (auto& [index, row] : Rows) {
-        row->SetLayoutBounds({view.X, view.Y + index * RowHeightValue - ScrollValue, view.W,
-                              RowHeightValue});
+        const Rect rowBounds{view.X, view.Y + index * RowHeightValue - ScrollValue, view.W,
+                             RowHeightValue};
+        const bool sizeChanged = row->Bounds().W != rowBounds.W || row->Bounds().H != rowBounds.H;
+        const bool positionChanged =
+            row->Bounds().X != rowBounds.X || row->Bounds().Y != rowBounds.Y;
+        const bool layoutDirty = row->IsDirty(DirtyLayout | DirtyChildren | DirtyText);
+        if (sizeChanged || layoutDirty) {
+            SyncRowSubtree(*row, GetMeasureEnv());
+            row->Yoga().Calculate(rowBounds.W, rowBounds.H);
+            ClearRowLayoutDirty(*row);
+        }
+        if (sizeChanged || positionChanged || layoutDirty) {
+            PullRowBounds(*row, {rowBounds.X, rowBounds.Y});
+        } else {
+            row->SetLayoutBounds(rowBounds);
+        }
     }
 }
 
