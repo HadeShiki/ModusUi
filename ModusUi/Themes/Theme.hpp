@@ -1,33 +1,32 @@
 #pragma once
 
-#include "../Core/Object/BasicTypes.hpp"
+#include "Tokens/Colors.hpp"
+#include "Tokens/ComponentTokens.hpp"
+#include "Tokens/Density.hpp"
+#include "Tokens/Elevation.hpp"
+#include "Tokens/Motion.hpp"
+#include "Tokens/Radius.hpp"
+#include "Tokens/Spacing.hpp"
+#include "Tokens/Typography.hpp"
 
 namespace modusui {
 
 struct Theme {
-    Color Background = Color::FromHex(0x141519);
-    Color Surface = Color::FromHex(0x1E2026);
-    Color SurfaceAlt = Color::FromHex(0x2A2D36);
-    Color Text = Color::FromHex(0xE8E9EC);
-    Color TextMuted = Color::FromHex(0x9BA0AE);
-    Color Accent = Color::FromHex(0x4C8DFF);
-    Color AccentText = Color::FromHex(0xFFFFFF);
-    Color Border = Color::FromHex(0x3A3E4A);
-    Color BorderStrong = Color::FromHex(0x555B6B);
-    Color FocusRing = Color::FromHex(0x7FB0FF);
-    Color Danger = Color::FromHex(0xE5534B);
-    Color Success = Color::FromHex(0x3FB950);
+    ColorTokens Colors;
+    TypographyTokens Typography;
+    SpacingTokens Spacing;
+    RadiusTokens Radius;
+    BorderTokens Borders;
+    ElevationTokens Elevation;
+    MotionTokens Motion;
+    ComponentTokens Components;
+    Density DensityProfile = Density::Comfortable;
 
-    float CornerRadius = 6.0f;
-    float SmallRadius = 4.0f;
-    float BorderWidth = 1.0f;
-    float Padding = 8.0f;
-    float Spacing = 8.0f;
-    float FontSize = 14.0f;
-    float ControlHeight = 32.0f;
-
-    static Theme Dark();
-    static Theme Light();
+    static Theme Dark(Density density = Density::Comfortable);
+    static Theme Light(Density density = Density::Comfortable);
+    static Theme Minimal(Density density = Density::Comfortable);
 };
+
+void ApplyDensity(Theme& theme, Density density);
 
 } // namespace modusui
