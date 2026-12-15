@@ -233,6 +233,7 @@ _pkginfo.txt
 ClientBin/
 ~$*
 *~
+.kilo/
 *.dbmdl
 *.dbproj.schemaview
 *.jfm
