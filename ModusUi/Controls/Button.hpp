@@ -7,7 +7,7 @@
 
 namespace modusui::controls {
 
-enum class ButtonVariant { Primary, Secondary, Ghost };
+using ButtonVariant = ::modusui::ButtonVariant;
 
 class Button : public Widget {
 public:
@@ -58,5 +58,4 @@ private:
 
 namespace modusui {
 using controls::Button;
-using controls::ButtonVariant;
 }
