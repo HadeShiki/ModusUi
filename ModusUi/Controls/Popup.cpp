@@ -17,9 +17,8 @@ Widget& Popup::SetContent(std::unique_ptr<Widget> content) {
 }
 
 void Popup::OnPaint(Painter& painter) {
-    painter.DropShadow(Bounds(), painter.Theme().Radius.Medium, Color::Black());
-    PaintBackground(painter, *this, painter.Theme().Colors.Surface);
-    PaintBorderOnly(painter, *this, painter.Theme().Colors.Border, painter.Theme().Borders.Width);
+    const ResolvedStyle resolved = ResolvePopup(painter.Theme(), VisualStatesOf(*this), GetStyle());
+    PaintResolvedBackground(painter, *this, resolved);
     Widget::OnPaint(painter);
 }
 
