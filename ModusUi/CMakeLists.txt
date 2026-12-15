@@ -29,7 +29,7 @@ set_target_properties(ModusUi PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED O
 target_include_directories(ModusUi PUBLIC "${CMAKE_SOURCE_DIR}")
 target_include_directories(ModusUi PRIVATE "${stb_SOURCE_DIR}")
 
-target_link_libraries(ModusUi PRIVATE glfw freetype yogacore)
+target_link_libraries(ModusUi PRIVATE glfw freetype yogacore harfbuzz)
 modusui_apply_warnings(ModusUi)
 
 if(MODUSUI_BACKEND STREQUAL "vulkan")
