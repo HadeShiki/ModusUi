@@ -2,6 +2,7 @@
 
 #include <GLFW/glfw3.h>
 
+#include <algorithm>
 #include <array>
 #include <deque>
 
@@ -94,6 +95,29 @@ public:
             return;
         }
         glfwSetWindowUserPointer(Handle, this);
+        if (GLFWmonitor* monitor = glfwGetPrimaryMonitor()) {
+            if (const GLFWvidmode* mode = glfwGetVideoMode(monitor)) {
+                float scaleX = 1.0f;
+                float scaleY = 1.0f;
+                glfwGetWindowContentScale(Handle, &scaleX, &scaleY);
+                if (scaleX <= 0.0f) {
+                    scaleX = 1.0f;
+                }
+                if (scaleY <= 0.0f) {
+                    scaleY = 1.0f;
+                }
+                const int screenW = static_cast<int>(mode->width / scaleX * 0.95f);
+                const int screenH = static_cast<int>(mode->height / scaleY * 0.95f);
+                int currentW = 0;
+                int currentH = 0;
+                glfwGetWindowSize(Handle, &currentW, &currentH);
+                const int clampedW = std::max(1, std::min(currentW, screenW));
+                const int clampedH = std::max(1, std::min(currentH, screenH));
+                if (clampedW != currentW || clampedH != currentH) {
+                    glfwSetWindowSize(Handle, clampedW, clampedH);
+                }
+            }
+        }
         glfwSetCursorPosCallback(Handle, [](GLFWwindow* window, double x, double y) {
             auto* self = static_cast<GlfwWindow*>(glfwGetWindowUserPointer(window));
             self->Queue.push_back(MousePositionEvent{{static_cast<float>(x), static_cast<float>(y)}});
